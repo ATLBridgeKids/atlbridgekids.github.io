@@ -56,20 +56,6 @@
     "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=Sun+Dec+6+-+Advancing+Youth+Bridge+Class%2C+10%3A00-11%3A45"
   },
   {
-    "id": "evt-2026-12-13-class",
-    "title": "Advancing Youth Bridge Class",
-    "type": "Lesson",
-    "date": "2026-12-13",
-    "date_end": "",
-    "start_time": "10:00",
-    "end_time": "11:45",
-    "location": "Atlanta Duplicate Bridge Club",
-    "address": "1835 Savoy Dr Ste 204, Atlanta, GA 30341",
-    "grades": "",
-    "description": "Details coming soon.",
-    "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=Sun+Dec+13+-+Advancing+Youth+Bridge+Class%2C+10%3A00-11%3A45"
-  },
-  {
     "id": "evt-2026-12-13-parent-intro",
     "title": "Parent/Child Intro to Bridge (ages 8+)",
     "type": "Lesson",
@@ -99,20 +85,6 @@
     "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=Sat+Dec+19+-+Play+in+the+club+game%2C+12-3%3A15pm"
   },
   {
-    "id": "evt-2026-12-20-class",
-    "title": "Advancing Youth Bridge Class",
-    "type": "Lesson",
-    "date": "2026-12-20",
-    "date_end": "",
-    "start_time": "10:00",
-    "end_time": "11:45",
-    "location": "Atlanta Duplicate Bridge Club",
-    "address": "1835 Savoy Dr Ste 204, Atlanta, GA 30341",
-    "grades": "",
-    "description": "Details coming soon.",
-    "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=Sun+Dec+20+-+Advancing+Youth+Bridge+Class%2C+10%3A00-11%3A45"
-  },
-  {
     "id": "evt-2026-12-23-clubgame",
     "title": "Play in the Club Game",
     "type": "Play",
@@ -125,6 +97,20 @@
     "grades": "",
     "description": "Play in the club's regular duplicate game.",
     "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=Wed+Dec+23+-+Play+in+the+club+game%2C+10%3A30-2%3A00"
+  },
+  {
+    "id": "evt-2027-01-tbd-parent-intro",
+    "title": "Parent/Child Intro to Bridge (ages 8+)",
+    "type": "Lesson",
+    "date": "TBD",
+    "date_end": "",
+    "start_time": "",
+    "end_time": "",
+    "location": "Atlanta Duplicate Bridge Club",
+    "address": "1835 Savoy Dr Ste 204, Atlanta, GA 30341",
+    "grades": "Ages 8+ with a parent",
+    "description": "An introduction to bridge for parents and kids (ages 8 and up) to learn together. Coming in January — exact date and time to be announced.",
+    "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=January+%28date%2Ftime+TBD%29+-+Parent%2Fchild+Intro+to+Bridge+%28ages+8%2B%29"
   },
   {
     "id": "evt-2026-tbd-minibridge-tournament",
