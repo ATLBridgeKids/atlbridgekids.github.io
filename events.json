@@ -82,7 +82,8 @@
     "address": "1835 Savoy Dr Ste 204, Atlanta, GA 30341",
     "grades": "Ages 8+ with a parent",
     "description": "An introduction to bridge for parents and kids (ages 8 and up) to learn together. Coming in January — exact date and time to be announced.",
-    "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=January+%28date%2Ftime+TBD%29+-+Parent%2Fchild+Intro+to+Bridge+%28ages+8%2B%29"
+    "signup_url": "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform?usp=pp_url&entry.162715903=January+%28date%2Ftime+TBD%29+-+Parent%2Fchild+Intro+to+Bridge+%28ages+8%2B%29",
+    "price": "$20"
   },
   {
     "id": "evt-2026-tbd-minibridge-tournament",
@@ -113,7 +114,8 @@
     "grades": "2nd–12th grade (some introductory experience expected)",
     "description": "A lesson followed by supervised play. For kids who already have some introductory bridge experience. Friday date to be confirmed.",
     "signup_url": "",
-    "format": "lesson_play"
+    "format": "lesson_play",
+    "price": "$5"
   },
   {
     "id": "evt-2026-07-20-firedragon",

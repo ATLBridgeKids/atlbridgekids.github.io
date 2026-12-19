@@ -394,6 +394,12 @@ a:hover { color: var(--gold-deep); }
   gap: 4px 12px;
 }
 
+.event-pay {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.event-pay strong { color: inherit; white-space: nowrap; }
+
 .event-counts {
   background: var(--paper);
   border: 1px solid var(--rule);

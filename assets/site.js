@@ -9,7 +9,9 @@ const CONFIG = {
   eventsCsvUrl: "",    // e.g. "https://docs.google.com/spreadsheets/d/e/XXXX/pub?gid=0&single=true&output=csv"
   countsCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vROGmmci142X_wp5nxN8dndD72QBvGD1YwvaJQBi9-aHmEneFfCZmKAO9b33pUdhiz_0FV9KFhny55G/pub?gid=881041499&single=true&output=csv",    // counts_public tab of the sign-ups Sheet (event_id, match, signed_up, grade_k ... grade_12)
   signupFormUrl: "https://docs.google.com/forms/d/e/1FAIpQLScmKC9OQyDsrD1dz5yVeyTZYR9qzzg_LKEZuHLpGjuja3oLMA/viewform",
-  directoryFormUrl: "https://forms.gle/rcgYx6L8XjcE83sU6"
+  directoryFormUrl: "https://forms.gle/rcgYx6L8XjcE83sU6",
+  venmo: "@Andre-Asbury",      // shown on events that have a "price"
+  zelle: "229-834-1186",
   // Directory download links (CSV/PDF) are set directly as hrefs in directory.html, not here.
   // IMPORTANT: those links must point to a SEPARATE spreadsheet file containing only opted-in
   // rows — never to the original signup/directory response spreadsheet. Google Sheets sharing
@@ -397,7 +399,9 @@ function eventCard(ev, { past = false, current = false } = {}) {
         ${timeText ? `<span>${timeText}</span>` : ""}
         ${ev.location ? `<span>📍 ${ev.location}</span>` : ""}
         ${ev.grades ? `<span>🎓 ${ev.grades}</span>` : ""}
+        ${ev.price ? `<span>💵 ${ev.price}</span>` : ""}
       </div>
+      ${ev.price && !noActions ? `<div class="event-pay">Pay with Venmo <strong>${CONFIG.venmo}</strong> or Zelle <strong>${CONFIG.zelle}</strong></div>` : ""}
       ${countsBlock}
       ${actions}
     </article>
