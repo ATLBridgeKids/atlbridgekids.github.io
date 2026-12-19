@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challenges — Atlanta Bridge Kids</title>
+<meta name="description" content="Ongoing mini-bridge challenges for local students.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">♠<span class="heart">♥</span></span>
+      <span>Atlanta Bridge Kids</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Menu">
+      <span></span>
+    </button>
+  </div>
+  <div class="top-links" aria-label="Main links"><a href="index.html">Events</a><a href="play/">BridgeQuest</a><a href="challenges.html" aria-current="page">Challenges</a></div>
+  <nav class="site-nav" id="primary-nav" aria-label="Primary">
+    <ul>
+      <li><a href="index.html">Events</a></li>
+      <li><a href="play/">BridgeQuest</a></li>
+      <li><a href="challenges.html" aria-current="page">Challenges</a></li>
+      <li><a href="directory.html">Directory</a></li>
+      <li><a href="learn.html">Learning</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="disclaimer.html">Privacy</a></li>
+      <li><a href="donate.html">Donate</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <div class="page-title">
+    <div class="eyebrow">Play against your friends</div>
+    <h1>Challenges</h1>
+    <p>Short mini-bridge contests for our local students. Everyone plays the same deals, you are always declarer, and the scores are compared matchpoint-style against the other players.</p>
+  </div>
+
+  <section class="event-card featured" id="xmas" aria-live="polite">
+    <div class="event-head"><div class="event-date" id="ch-badge">🎄</div><div class="event-tags"><span class="event-type play" id="ch-state">Loading…</span></div></div>
+    <h3 class="event-title">Pre-Christmas Mini-Bridge Challenge</h3>
+    <div class="event-meta"><span>8 boards</span><span>Same deals for everyone</span><span>Robots defend</span></div>
+    <p id="ch-when" style="margin:8px 0">Open for one week. Closes at 12:01 AM Eastern on Christmas morning (Dec 25), when the final standings are posted — average percentage, matchpoints, and every board with everyone’s results.</p>
+    <div class="event-actions"><a class="btn btn-primary btn-small" id="ch-play" href="play/#challenge">Play the challenge</a></div>
+    <div style="margin-top:12px"><strong>Who has entered</strong><div id="ch-who" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><span class="disclaimer-inline" style="margin:0">Loading…</span></div></div>
+  </section>
+
+  <div class="section-head"><h2>How it works</h2></div>
+  <ol>
+    <li>Open the challenge and pick a <b>username</b> (letters and numbers). Use the same one every time. There are no passwords.</li>
+    <li>Play the 8 boards in order. You can stop and come back — you’ll get your next unfinished board.</li>
+    <li>You count your points, choose the contract, and play the hand as declarer. The computer defends. No hints.</li>
+    <li>Results are a surprise: nothing is shown until you finish all 8 boards. Final standings are posted when the challenge closes.</li>
+  </ol>
+
+  <div class="section-head"><h2>Past challenges</h2></div>
+  <p class="muted">None yet — this is the first one. A new challenge will be posted here when this one ends.</p>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>Atlanta Bridge Kids · Run by Andre Asbury · Life Master, teaching since 2006</div>
+    <div>Signup and contact info stay private. Only the <a href="directory.html">directory</a> shares info between opted-in families.</div>
+    <div><a href="https://youtube.com/@atlbridgekids" target="_blank" rel="noopener">▶ Watch us on YouTube</a></div>
+    <div class="credit">atlbridgekids.github.io</div>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  var SERVER = 'https://bridgequest-server-production.up.railway.app';
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function when(iso) { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Eastern'; } catch (e) { return ''; } }
+  fetch(SERVER + '/api/xmas/status').then(function (r) { return r.json(); }).then(function (s) {
+    document.getElementById('ch-state').textContent = s.closed ? 'Closed' : 'Open now';
+    document.getElementById('ch-badge').textContent = s.closed ? '🏆' : '🎄';
+    document.getElementById('ch-when').innerHTML = s.closed
+      ? 'This challenge closed on ' + when(s.closesAt) + '. The final standings are posted — see who won and look at every board.'
+      : 'Open for one week. <b>Closes ' + when(s.closesAt) + '</b>, when the final standings are posted — average percentage, matchpoints, and every board with everyone’s results.';
+    document.getElementById('ch-play').textContent = s.closed ? 'See the final standings' : 'Play the challenge';
+  }).catch(function () { document.getElementById('ch-state').textContent = 'Open'; });
+  fetch(SERVER + '/api/xmas/entrants').then(function (r) { return r.json(); }).then(function (d) {
+    var el = document.getElementById('ch-who');
+    if (!d.entrants || !d.entrants.length) { el.innerHTML = '<span class="disclaimer-inline" style="margin:0">Nobody yet — be the first!</span>'; return; }
+    el.innerHTML = '<span style="width:100%"><b>' + d.total + '</b> entered · <b>' + d.completed + '</b> finished all ' + d.boards + '</span>' + d.entrants.map(function (e) {
+      return '<span style="border:2px solid ' + (e.finished >= d.boards ? '#1f9d55' : '#e3dccb') + ';border-radius:999px;padding:4px 12px;font-weight:600;background:#fff">' + (e.finished >= d.boards ? '✅ ' : '') + esc(e.user) + ' <span style="color:#6b6b6b">' + e.finished + '/' + d.boards + '</span></span>';
+    }).join('');
+  }).catch(function () { document.getElementById('ch-who').innerHTML = ''; });
+})();
+</script>
+</body>
+</html>
