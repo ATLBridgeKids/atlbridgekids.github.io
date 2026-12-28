@@ -137,6 +137,14 @@ input[type=text] {
 .grade-D { background: #e0702a; } .grade-E { background: #9aa3b2; }
 .stars { color: var(--gold); font-size: .95rem; letter-spacing: 1px; white-space: nowrap; }
 .stars .off { color: #d5d9de; }
+.lt-pct { font-weight: 800; font-size: .85rem; margin-top: 2px; }
+.lt-done { color: #1f7a45; font-weight: 700; font-size: .85rem; margin-top: 3px; }
+.lt-new { color: var(--muted); font-size: .8rem; font-style: italic; margin-top: 3px; }
+.lesson-tile.done { border-color: #bfe6cc; }
+.lesson-tile.next { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246, 185, 59, .45); }
+.map-progress { font-weight: 700; margin-top: 6px; }
+.free-play.daily-tile { background: linear-gradient(90deg, #e4efff, #e4f6e4); border-color: #2b8ad6; }
+.free-play.daily-tile .go { color: #1d6fb3; }
 .soon { opacity: .6; }
 .soon .tt::after { content: " · coming soon"; font-weight: 600; color: var(--muted); font-size: .85rem; }
 .section-title { color: #fff; font-weight: 800; font-size: 1.2rem; margin: 22px 0 10px; }
@@ -368,6 +376,16 @@ table.auction4 td { text-align: center; padding: 4px 8px; font-weight: 900; font
 .map-filter button.sel { background: #fff; color: var(--felt-dark); border-color: #fff; }
 .free-play.home-tile { background: linear-gradient(90deg, #e3f1ff, #fff); border-color: #2563eb; }
 .free-play.home-tile .go { color: #1d4ed8; }
+.free-play.plus-tile { background: linear-gradient(90deg, #e2f8ec, #fff); border-color: #1f9d63; }
+.free-play.plus-tile .go { color: #187a4c; }
+.bidbox button.low { opacity: .35; }
+.pl-calls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.pl-call { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; text-align: center; min-width: 72px; }
+.pl-call .who { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.pl-call .b { font-size: 1.35rem; font-weight: 900; }
+.pl-call.you { border-color: var(--gold); background: #fff7e0; }
+.pl-call.wait { border-style: dashed; color: var(--muted); }
+.pl-note { color: var(--muted); font-size: .95rem; margin: 4px 0 8px; }
 .home-link { display: block; margin: 16px auto 0; background: none; border: 0; color: #fff; font-weight: 800; text-decoration: underline; opacity: .92; }
 .dup-btns { margin-top: 14px; gap: 10px; }
 .dup-big { font-size: 3rem; font-weight: 900; color: var(--felt); line-height: 1.1; margin-top: 6px; }
@@ -937,7 +955,7 @@ button, .card { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   })();
   </script>
   <div id="app"></div>
-  <div class="build-tag">Bridge Quest · version 2026-11-16 (14) · 25 lessons · duplicate</div>
+  <div class="build-tag">Bridge Quest · version 2026-11-16 (14) · 26 lessons · duplicate · MiniBridge Plus</div>
   <noscript>Bridge Quest needs JavaScript turned on.</noscript>
   <!-- Duplicate MiniBridge: the address of the results server.  Leave it empty ('') to hide the Duplicate tile. -->
   <script>window.BQ_SERVER = 'https://bridgequest-server-production.up.railway.app';</script>
@@ -2338,6 +2356,243 @@ button, .card { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 
 </script>
   <script>
+/* MiniBridge Plus engine - who gets the auction, the computer's natural bidding, and how the auction ends.
+   Points are face up, but the contract comes from a real auction between ONE side (the other side stays silent).
+   Needs Bridge and Play (loaded earlier).  Works in the browser and in node tests.
+   The computer bids with only: its own cards, the auction, and the HCP its partner has announced (never partner's cards). */
+(function (root) {
+  const B = root.Bridge, P = root.Play;
+  const SEATS = P.SEATS, nextSeat = P.nextSeat, partnerOf = P.partnerOf, sideOf = P.sideOf;
+  const SUITS = ['S', 'H', 'D', 'C'];
+  const SN = { N: 'North', E: 'East', S: 'South', W: 'West' };
+  const SIDEN = { NS: 'North-South', EW: 'East-West' };
+  const NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs', N: 'notrump' };
+  const rank = B.bidRank;
+  const isBid = (b) => !!b && b !== 'P' && b !== 'X';
+  const txt = (b) => B.bidText(b);
+  const bidsOnly = (a) => a.filter((c) => isBid(c.b));
+  const lastBid = (a) => { const x = bidsOnly(a); return x.length ? x[x.length - 1].b : null; };
+  const toStr = (h) => (typeof h === 'string' ? h : P.handString(h));
+  const GUIDE = 'Game needs about <b>25–26</b> HCP together in a major or notrump (4♥/4♠/3NT), <b>29</b> in a minor (5♣/5♦), and <b>33</b> for a slam (6).';
+
+  /* ---------------- who gets the auction ---------------- */
+  function plusSetup(hands, dealer) {
+    const hcp = {}, open = {};
+    SEATS.forEach((s) => { hcp[s] = P.hcpOf(hands[s]); open[s] = B.openingBid(P.handString(hands[s])); });
+    if (SEATS.some((s) => open[s] === null)) return { hcp, redeal: true };          // a hand too strong for the camp's opening rules
+    const order = [0, 1, 2, 3].map((k) => nextSeat(dealer, k));                     // dealer first
+    const openers = order.filter((s) => open[s] !== 'P');
+    if (!openers.length) return { hcp, redeal: true };                              // never a pass-out
+    const ns = hcp.N + hcp.S, ew = hcp.E + hcp.W;
+    const contested = new Set(openers.map(sideOf)).size === 2;
+    let side, why;
+    if (!contested) {
+      side = sideOf(openers[0]);
+      const who = openers.filter((s) => sideOf(s) === side);
+      why = who.length === 1 ? `Only ${SN[who[0]]} can open, so ${SIDEN[side]} bid.` : `Only ${SIDEN[side]} can open, so ${SIDEN[side]} bid.`;
+    } else if (ns !== ew) {
+      side = ns > ew ? 'NS' : 'EW';
+      why = `Both sides can open. ${SIDEN[side]} have more points, ${Math.max(ns, ew)} to ${Math.min(ns, ew)}.`;
+    } else {
+      side = sideOf(openers[0]);
+      why = `Both sides can open and it is ${ns}-${ew}. ${SN[openers[0]]} is first from the dealer (${SN[dealer]}).`;
+    }
+    const opener = openers.find((s) => sideOf(s) === side);
+    const canOpen = {}; SEATS.forEach((s) => (canOpen[s] = open[s] !== 'P'));
+    return { hcp, side, opener, responder: partnerOf(opener), openBid: open[opener], canOpen, why };
+  }
+
+  /* ---------------- what partner has promised ---------------- */
+  // pm[suit] = the fewest cards partner can have in that suit, read from partner's bids (natural bidding only)
+  function partnerMin(auction, me) {
+    const pm = { S: 0, H: 0, D: 0, C: 0 };
+    const bids = bidsOnly(auction);
+    bids.forEach((c, i) => {
+      if (c.seat === me) return;
+      const su = c.b[1]; if (su === 'N') return;
+      const lv = +c.b[0], before = bids.slice(0, i);
+      const mineBefore = before.filter((x) => x.seat === me), partnerBefore = before.filter((x) => x.seat !== me);
+      let m;
+      if (partnerBefore.some((x) => x.b[1] === su)) m = 6;                                          // partner rebid the suit
+      else if (mineBefore.some((x) => x.b[1] === su)) {                                             // partner supports my suit
+        const wasMyOpening = bids[0].seat === me && bids[0].b[1] === su;
+        m = wasMyOpening ? ('SH'.includes(su) ? 3 : 4) : 4;
+      } else if (!before.length) m = lv === 1 ? ('SH'.includes(su) ? 5 : 3) : lv === 2 ? 5 : lv === 3 ? 6 : 7;   // partner opened
+      else if (!partnerBefore.length) m = lv === 1 ? 4 : 5;                                         // partner's first answer: a new suit
+      else m = 4;                                                                                    // a later new suit
+      pm[su] = Math.max(pm[su], m);
+    });
+    return pm;
+  }
+
+  /* ---------------- where and how high (uses the ACTUAL combined HCP, because points are face up) ---------------- */
+  // T = cards the partnership is known to hold in each suit, longL = my own lengths, bal = notrump-shaped hand(s)
+  function target(T, longL, comb, bal) {
+    const best = (suits) => suits.filter((s) => T[s] >= 8).sort((a, b) => T[b] - T[a] || SUITS.indexOf(a) - SUITS.indexOf(b))[0];
+    const maj = best(['S', 'H']), min = best(['D', 'C']);
+    let strain, level, how;
+    if (maj) { strain = maj; level = comb >= 33 ? 6 : comb >= 25 ? 4 : comb >= 23 ? 3 : 2; how = 'fit'; }
+    else if (min && comb >= 29) { strain = min; level = comb >= 33 ? 6 : 5; how = 'fit'; }
+    else if (comb >= 25) { strain = 'N'; level = comb >= 33 ? 6 : 3; how = 'nt'; }
+    else if (min) { strain = min; level = comb >= 23 ? 3 : 2; how = 'fit'; }
+    else {
+      const long = SUITS.filter((s) => longL[s] >= 6).sort((a, b) => longL[b] - longL[a])[0];
+      if (long && !bal) { strain = long; level = comb >= 23 ? 3 : 2; how = 'long'; }
+      else { strain = 'N'; level = comb >= 23 ? 2 : 1; how = 'nt'; }
+    }
+    return { strain, level, how, bid: level + strain };
+  }
+  const levelWord = (t, comb) => {
+    const game = (t.strain === 'N' && t.level >= 3) || ('SH'.includes(t.strain) && t.level >= 4) || ('DC'.includes(t.strain) && t.level >= 5);
+    if (t.level >= 6) return `${comb} HCP is slam territory (33+)`;
+    if (game) return `${comb} HCP is enough for game (${'DC'.includes(t.strain) ? '29' : '25'}+)`;
+    return `${comb} HCP is not enough for game, so stay in a part-score`;
+  };
+  const targetWhy = (t, comb) => {
+    const w = t.how === 'fit' ? `You have a ${NAME[t.strain]} fit (8+ cards).` : t.how === 'long' ? `You have a long ${NAME[t.strain]} suit.` : 'No fit, so notrump.';
+    return `${w} ${levelWord(t, comb)}.`;
+  };
+  const combNote = (h, ph) => `Together you have ${h} + ${ph} = ${h + ph} HCP.`;
+
+  /* ---------------- first response to partner's opening ---------------- */
+  function firstResponse(hs, h, auction, me, partnerHcp) {
+    const open = bidsOnly(auction)[0].b, comb = h.hcp + partnerHcp, L = h.L;
+    const last = lastBid(auction);
+    const legal = (b) => b === 'P' || (isBid(b) && rank(b) > rank(last));
+    let r = null, why = null;
+    if (open.length === 2 && open[0] === '1' && 'CD'.includes(open[1])) r = B.respondToMinor(hs, open);
+    else if (open.length === 2 && open[0] === '1' && 'HS'.includes(open[1])) r = B.respondToMajor(hs, open);
+    else if (open === '1N' || open === '2N') {                                        // natural: no Stayman, no transfers
+      const M = L.H >= 5 || L.S >= 5 ? (L.H > L.S ? 'H' : 'S') : null;
+      const pass = open === '1N' ? 7 : 4, inv = 9;
+      if (h.hcp <= pass) r = M && open === '1N' ? '2' + M : 'P';
+      else if (open === '1N' && h.hcp <= inv) r = '2N';
+      else r = M ? '3' + M : '3N';
+      if (open === '2N' && r === '2N') r = '3N';
+    }
+    if (r === 'NEW') {
+      const M = open[1];
+      const cands = SUITS.filter((s) => s !== M && L[s] >= 4).map((s) => { for (let l = 1; l <= 7; l++) if (rank(l + s) > rank(open)) return l + s; return null; }).filter(Boolean).sort((a, b) => rank(a) - rank(b));
+      if (cands.length) { r = cands[0]; why = `${combNote(h.hcp, partnerHcp)} With 13+ and support, bid a new suit first (it is forcing), then bid game.`; }
+      else if ('HS'.includes(M)) { r = '4' + M; why = `${combNote(h.hcp, partnerHcp)} You have a fit and enough for game.`; }
+      else r = null;
+    }
+    if (r === null || !legal(r)) return null;                                          // let the general rules decide
+    if (!why) why = r === 'P' ? `You have only ${h.hcp} HCP (partner opened ${txt(open)}) — fewer than 6 is not enough to answer.` : `${txt(r)} is the answer from the responding ladder. ${combNote(h.hcp, partnerHcp)}`;
+    return { bid: r, why };
+  }
+
+  /* ---------------- everything after the first answer, and odd openings ---------------- */
+  function isForcedRebid(auction, me) {
+    const bids = bidsOnly(auction);
+    return bids.length === 2 && bids[0].seat === me && bids[1].seat !== me && bids[1].b[1] !== 'N' && bids[1].b[1] !== bids[0].b[1] && +bids[1].b[0] <= 2;
+  }
+  function generalCall(h, auction, me, partnerHcp) {
+    const comb = h.hcp + partnerHcp, last = lastBid(auction);
+    const pm = partnerMin(auction, me);
+    const T = {}; SUITS.forEach((s) => (T[s] = h.L[s] + pm[s]));
+    const t = target(T, h.L, comb, h.bal);
+    const ok = (b) => b && rank(b) > rank(last);
+    const forced = isForcedRebid(auction, me);
+    const note = combNote(h.hcp, partnerHcp);
+    if (!forced) {
+      if (ok(t.bid)) return { bid: t.bid, why: `${note} ${targetWhy(t, comb)}` };
+      return { bid: 'P', why: `${note} ${comb >= 25 ? `That is already enough for ${txt(last)} to be a fine contract.` : `${comb} HCP is not enough for game, so ${txt(last)} is a good place to stop.`}` };
+    }
+    // partner answered with a new suit: opener must bid again
+    const bids = bidsOnly(auction), mySuit = bids[0].b[1], theirSuit = bids[1].b[1];
+    const cheapest = (su) => { for (let l = 1; l <= 7; l++) if (rank(l + su) > rank(last)) return l + su; return null; };
+    if ((comb >= 25 || ('SH'.includes(t.strain) && t.how === 'fit')) && ok(t.bid)) return { bid: t.bid, why: `${note} ${targetWhy(t, comb)}` };
+    const L = h.L;
+    const one = SUITS.filter((s) => s !== mySuit && s !== theirSuit && L[s] >= 4).map(cheapest).filter((b) => b && b[0] === '1').sort((a, b) => rank(a) - rank(b))[0];
+    if (one) return { bid: one, why: `${note} Partner’s new suit means you must bid again. Show your four-card suit at the 1-level.` };
+    if (h.bal) { let b = cheapest('N'); const want = comb >= 23 ? '2N' : '1N'; if (b && rank(want) > rank(b)) b = want; if (b) return { bid: b, why: `${note} Partner’s new suit means you must bid again. You are balanced, so bid notrump.` }; }
+    if (L[mySuit] >= 6 && cheapest(mySuit)) return { bid: cheapest(mySuit), why: `${note} Partner’s new suit means you must bid again. Rebid your six-card suit.` };
+    const second = SUITS.filter((s) => s !== mySuit && s !== theirSuit && L[s] >= 4).sort((a, b) => L[b] - L[a])[0];
+    if (second && cheapest(second)) return { bid: cheapest(second), why: `${note} Partner’s new suit means you must bid again. Show your second suit.` };
+    const any = cheapest(mySuit) || cheapest('N');
+    return { bid: any || 'P', why: `${note} Partner’s new suit means you must bid again. Make the cheapest rebid.` };
+  }
+
+  /* ---------------- the computer's call ---------------- */
+  // hand: cards or "S.H.D.C" string.  auction: [{seat, b}] of the two bidders so far.  Returns { bid, why }.  Never throws.
+  function plusCall(hand, auction, me, partnerHcp) {
+    try {
+      const hs = toStr(hand), h = { hcp: B.hcp(hs), L: B.lens(hs), bal: B.isNTShape(hs) };
+      const bids = bidsOnly(auction);
+      if (!bids.length) {                                                              // I am opening
+        const o = B.openingBid(hs);
+        if (o && o !== 'P') return { bid: o, why: openWhy(hs, o) };
+        return { bid: '2C', why: 'A very strong hand — open at the 2-level.' };
+      }
+      let r = null;
+      if (bids.length === 1 && bids[0].seat !== me) r = firstResponse(hs, h, auction, me, partnerHcp);
+      if (!r) r = generalCall(h, auction, me, partnerHcp);
+      const last = lastBid(auction);
+      if (r.bid !== 'P' && !(rank(r.bid) > rank(last))) r = { bid: 'P', why: 'Pass.' };
+      return r;
+    } catch (e) { return { bid: 'P', why: 'Pass.' }; }
+  }
+  function openWhy(hs, o) {
+    const h = B.hcp(hs), L = B.lens(hs);
+    if (o === '1S' || o === '1H') return `${h} HCP and ${L[o[1]]} ${NAME[o[1]]}: open your 5-card major.`;
+    if (o === '1N') return `${h} HCP and a balanced hand (15–17): open 1NT.`;
+    if (o === '2N') return `${h} HCP and a balanced hand (20–21): open 2NT.`;
+    if (o === '3N') return `${h} HCP and a balanced hand (25–27): open 3NT.`;
+    if (o === '1C' || o === '1D') return `${h} HCP and no 5-card major: open your longer minor${L.C === L.D ? (L.D === 3 ? ' (3-3: clubs)' : ' (4-4: diamonds)') : ''}.`;
+    return `${h} HCP: open ${txt(o)}.`;
+  }
+  // a short, friendly tip when the kid opens something other than what the lessons teach (or null)
+  function openTip(hand, bid) {
+    const hs = toStr(hand), usual = B.openingBid(hs);
+    if (!usual || usual === 'P' || usual === bid) return null;
+    return `With these cards, ${txt(usual)} is the usual opening. ${openWhy(hs, usual)}`;
+  }
+
+  /* ---------------- the auction ---------------- */
+  function plusLegal(auction, bid) {
+    const last = lastBid(auction);
+    if (bid === 'P') return last ? { ok: true } : { ok: false, msg: 'You are opening, so you need to make a bid.' };
+    if (!isBid(bid)) return { ok: false, msg: 'There are no doubles in MiniBridge Plus.' };
+    if (last && !(rank(bid) > rank(last))) return { ok: false, msg: `That has to be higher than ${txt(last)}. Try another bid.` };
+    return { ok: true };
+  }
+  const plusDone = (auction) => auction.length > 1 && auction[auction.length - 1].b === 'P';
+  function plusTurn(setup, auction) { return auction.length % 2 === 0 ? setup.opener : setup.responder; }
+  // the final bid is the contract; declarer is the player on that side who FIRST bid that strain
+  function plusContract(auction) {
+    const bids = bidsOnly(auction), f = bids[bids.length - 1], strain = f.b[1];
+    const d = bids.find((c) => sideOf(c.seat) === sideOf(f.seat) && c.b[1] === strain);
+    return { level: +f.b[0], strain, declarer: d.seat, dummy: partnerOf(d.seat), side: sideOf(d.seat) };
+  }
+  // what the best contract would have been for these two hands (used for the Owl's comparison)
+  function plusPar(hA, hB) {
+    const a = toStr(hA), b = toStr(hB), la = B.lens(a), lb = B.lens(b);
+    const T = {}; SUITS.forEach((s) => (T[s] = la[s] + lb[s]));
+    const comb = B.hcp(a) + B.hcp(b);
+    const t = target(T, { S: 0, H: 0, D: 0, C: 0 }, comb, B.isNTShape(a) && B.isNTShape(b));   // real hands: no "long suit" guess, fit or notrump
+    return { level: t.level, strain: t.strain, hcp: comb, why: targetWhy(t, comb) };
+  }
+  // play a whole auction by computer (tests).  kidBid(auction, seat) may supply some seats' calls.
+  function plusAuction(hands, setup, kidBid) {
+    const auction = [];
+    for (let guard = 0; guard < 40; guard++) {
+      const seat = plusTurn(setup, auction);
+      let b = kidBid ? kidBid(auction, seat) : null;
+      if (b == null || !plusLegal(auction, b).ok) b = plusCall(hands[seat], auction, seat, setup.hcp[partnerOf(seat)]).bid;
+      auction.push({ seat, b });
+      if (b === 'P') break;
+    }
+    return auction;
+  }
+
+  const api = { plusSetup, plusCall, plusLegal, plusDone, plusTurn, plusContract, plusPar, plusAuction, openTip, openWhy, partnerMin, target, GUIDE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PlusBid = api;
+})(this);
+
+</script>
+  <script>
 /* The course map.  Lessons with a matching file in js/lessons/ are playable; the rest show "coming soon".
    kind: 'bid' | 'play' | 'defense' | 'review' | 'boss'  (bidding and play lessons alternate) */
 window.BQ_LESSONS = window.BQ_LESSONS || {};
@@ -2348,6 +2603,7 @@ window.BQ_COURSE = [
   { id: 'respminor', kind: 'bid', icon: '🤝', title: 'Responding to 1♣ / 1♦', short: 'Resp. minor', blurb: 'Partner opened a minor. Find a fit and show your strength.' },
   { id: 'play1', kind: 'play', icon: '✋', title: 'Card Play 1: High Card from the Short Side', short: 'Short side', blurb: 'Play your suits in the right order so you don’t get stuck.' },
   { id: 'respmajor', kind: 'bid', icon: '💪', title: 'Responding to 1♥ / 1♠', short: 'Resp. major', blurb: 'Partner opened a major. Raise, new suit, or notrump?' },
+  { id: 'miniplus', kind: 'bid', icon: '➕', title: 'MiniBridge Plus: Your First Auctions', short: 'MiniBridge+', blurb: 'Points face up, but now you bid for the contract!' },
   { id: 'defense2', kind: 'defense', icon: '🛡️', title: 'Defense 2: Second Hand Low, Third Hand High', short: '2nd/3rd hand', blurb: 'Which card to play in the middle of a trick, and setting up tricks.' },
   { id: 'rebids1', kind: 'bid', icon: '🔁', title: 'Rebids 1: Opener’s Second Bid', short: 'Rebids 1', blurb: 'He who knows, goes! Opener’s rebid after partner responds.' },
   { id: 'play2', kind: 'play', icon: '🎯', title: 'Card Play 2: The Finesse', short: 'Finesse', blurb: 'Win tricks with cards that are not the highest.' },
@@ -3429,6 +3685,145 @@ BQ_LESSONS.basics = {
         t: 'bid', challenge: true, q: 'Partner opened 1♥. What do you bid?', hand: 'AKJ94.QJ943.5.73', auction: P1H, a: '1S', ok: ['3H'], ladder: R,
         challengeNote: 'The HCP say one thing, but look at the SHAPE of this hand…',
         why: 'You have 11 HCP and a heart fit, so the chart says 3♥ (half a point). But this hand is worth much more than 11: five <b>strong</b> spades, five hearts, and a singleton diamond. Your HCP are all in your long suits (<b>purity</b>) and the shape is wild (<b>distribution</b>). The camp answer is “too strong to raise right away” — bid <b>1♠</b> first. It is forcing, and you will show your heart support next.',
+      },
+    ],
+  };
+})();
+
+</script>
+  <script>
+/* Lesson: MiniBridge Plus — your first auctions (after Responding to 1♥ / 1♠).  20 graded questions + challenge.
+   MiniBridge Plus: points face up, one side bids (the other stays silent), the side that bids shares its HCP first, no conventions. */
+(function () {
+  const SEATN = { N: 'North', E: 'East', S: 'South', W: 'West' };
+  const ex = (title, lines, note) => `<div class="ex"><div class="ex-t">${title}</div><div class="hand-text">${lines}</div>${note ? `<div class="muted" style="font-size:.9rem;margin-top:4px">${note}</div>` : ''}</div>`;
+  // four boxes: each player's HCP and who dealt (for the "who bids first?" questions)
+  const hcpRow = (dealer, n, e, s, w) => `<div class="pl-calls">${[['N', n], ['E', e], ['S', s], ['W', w]].map(([x, h]) =>
+    `<div class="pl-call ${x === dealer ? 'you' : ''}"><div class="who">${SEATN[x]}${x === dealer ? ' · dealer' : ''}</div><div class="b">${h} HCP</div></div>`).join('')}</div>
+    <div class="muted" style="font-size:.9rem">Order from the dealer: ${[0, 1, 2, 3].map((k) => SEATN['NESW'[('NESW'.indexOf(dealer) + k) % 4]]).join(' → ')}</div>`;
+  const who = (kicker, dealer, h, a, why) => ({ t: 'mc', kicker, q: 'Who gets to open the bidding?', diagram: hcpRow(dealer, ...h), choices: ['North', 'East', 'South', 'West'], a: 'NESW'.indexOf(a), why });
+  // Only you and partner call. Opponents stay silent, so their boxes are empty.  seats: dealer, calls (use '' for a silent player)
+  const au = (dealer, calls) => ({ dealer, calls, you: 'S' });
+  const open = (hand, a, why, extra) => Object.assign({ t: 'bid', kicker: 'Your opening bid', q: 'You are South and you can open. What is your opening bid?', hand, a, why, ladder: 'opening', levels: 3 }, extra);
+  const resp = (partner, hand, hcp, a, why, ladder, extra) => Object.assign({
+    t: 'bid', kicker: `Partner opened ${partner[0]}${partner[1] === 'N' ? 'NT' : { S: '♠', H: '♥', D: '♦', C: '♣' }[partner[1]]}`, q: `Partner opened and told you: “I have ${hcp} HCP.” What do you bid?`,
+    hand, auction4: au('N', [partner, '', '?']), a, why, ladder, levels: 3 }, extra);
+
+  window.BQ_LADDERS.plusgame = {
+    name: 'How High? Ladder',
+    html: `<p style="margin-top:0">Add <b>your HCP + partner’s HCP</b>. Then look at the ladder:</p>
+      <div class="callout c-red"><b>Under 25</b> → a <b>part-score</b> (stay low: 1, 2 or 3).</div>
+      <div class="callout c-green"><b>25–26</b> → <b>game</b> in a <b>major</b> (4♥ / 4♠) or <b>notrump</b> (3NT)</div>
+      <div class="callout"><b>29</b> → <b>game</b> in a <b>minor</b> (5♣ / 5♦) — minors need more points!</div>
+      <div class="callout c-black"><b>33</b> → <b>slam</b> (6 of your suit or 6NT)</div>
+      <p class="big">Where? Major fit → Notrump → Minor</p>`,
+  };
+
+  BQ_LESSONS.miniplus = {
+    id: 'miniplus', icon: '➕', title: 'MiniBridge Plus: Your First Auctions',
+    steps: [
+      {
+        t: 'teach', title: 'What’s new in MiniBridge Plus?',
+        owl: 'You already know MiniBridge. Now you get to BID for the contract — just like in real bridge!',
+        html: `<p>In MiniBridge you <b>count</b>, <b>announce</b>, and <b>play</b>. Somebody just picked the contract. In <b>MiniBridge Plus</b> there is one new step:</p>
+          <div class="callout"><b>1. Count</b> your HCP and say it out loud (if you are on the bidding side).<br><b>2. Bid!</b> One side has a real auction. The other side stays silent.<br><b>3. Play</b> the contract you bid.</div>
+          <div class="callout c-green">Nobody <i>picks</i> the contract any more — <b>you bid for it</b>, and the last bid is the contract.</div>
+          <p>MiniBridge Plus sits between MiniBridge and real bridge: the points are face up, but the contract comes from a real auction.</p>`,
+      },
+      {
+        t: 'teach', title: 'Who gets the auction?',
+        owl: 'Only one side bids. Let’s see which one — and what they tell each other first.',
+        html: `<p>You need <b>12 or more HCP</b> to open the bidding. Then:</p>
+          <div class="callout c-green"><b>Only one side can open?</b> That side bids — even if the other side has more points.</div>
+          <div class="callout"><b>Both sides can open?</b> The side with <b>more HCP</b> gets the auction.</div>
+          <div class="callout c-teal"><b>20–20 tie?</b> Start with the <b>dealer</b> and go clockwise. The first player who can open gets the auction. The dealer counts as first.</div>
+          <p>The other side stays <b>silent</b> — they don’t bid at all.</p>
+          <div class="callout blue"><b>📣 Share your points!</b> Before the bidding starts, the side that is bidding <b>tells its HCP</b> — “I have 13!”, “I have 11!” — so you both know how many you have <b>together</b>. That tells you how high to bid. The silent side keeps its points private.</div>`,
+      },
+      who('Who bids first? (1)', 'N', [11, 9, 13, 7], 'S', 'Only South has 12 or more HCP, so only South can open.'),
+      who('Who bids first? (2)', 'N', [14, 12, 8, 6], 'N', 'Both sides can open (North 14, East 12, South has 8…). North-South have 22, East-West have 18. More points wins: North-South bid, and North opens.'),
+      who('Who bids first? (3)', 'N', [8, 13, 12, 7], 'E', 'It is 20-20, so start at the dealer. North has only 8 and can’t open, so East (13) is next.'),
+      who('Who bids first? (4)', 'S', [12, 13, 8, 7], 'N', '20-20 again: start at the dealer, South. South (8) can’t open, West (7) can’t open, North (12) can — North opens.'),
+      who('Who bids first? (5)', 'E', [14, 6, 13, 7], 'S', 'Only North-South have opening hands (14 and 13), so they bid. Going around from the dealer East: East, then South. South comes before North, so South opens.'),
+      {
+        t: 'teach', title: 'Choose your opening bid',
+        owl: 'Same ladder you learned in “Opening the Bidding”. Majors, then notrump, then minors.',
+        html: BQ_LADDERS.opening.html,
+      },
+      open('AQ973.K84.A62.75', '1S', 'You have 13 HCP and <b>five spades</b>. Open your 5-card major: 1♠.', ),
+      open('K84.AQ5.KJ73.Q92', '1N', '15 HCP and balanced (no singleton or void, only one doubleton or none) → 1NT.', ),
+      open('A84.K6.KQ93.J752', '1D', '13 HCP, no 5-card major, and not strong enough for notrump. Open your longer minor. Diamonds and clubs are both 4 cards, so open 1♦ (4 sides).', { whyWrong: { '1C': '4-4 in the minors opens 1♦ (4 sides on a diamond).' } }),
+      open('K94.AJ3.Q82.K754', '1C', '13 HCP, balanced, but too weak for 1NT (15–17). Open your longer minor: clubs have 4 cards, diamonds only 3 → 1♣.', { whyWrong: { '1N': '1NT needs 15–17 HCP. You have 13.' } }),
+      open('K7.AQ9642.K83.75', '1H', '12 HCP — enough to open — and <b>six hearts</b>: 1♥.', ),
+      open('AQ64.K73.A92.J84', '1C', '14 HCP, only four spades (you need five to open a major), and the minors are 3-3: open 1♣ (3 petals on a club).', { whyWrong: { '1S': 'You need FIVE spades to open a major.', '1D': '3-3 in the minors opens 1♣.' } }),
+      {
+        t: 'teach', title: 'Answer your partner',
+        owl: 'You already know how to answer an opening bid. The new part: points are face up, so you can ADD them!',
+        html: `<p>Partner opened and told you their HCP. Answer like you learned:</p>
+          <div class="callout"><b>Fit?</b> Raise partner’s suit. &nbsp;·&nbsp; <b>No fit?</b> Bid a new suit (4+ cards) &nbsp;·&nbsp; <b>Nothing?</b> Bid notrump.</div>
+          <div class="example-row">
+            ${ex('Partner 1♠ → you 3♠', '♠ K J 6 2<br>♥ A 7 3<br>♦ 9 5<br>♣ Q 9 8 4', 'Four spades (a fit) and 10 HCP: a jump raise.')}
+            ${ex('Partner 1♦ → you 1♥', '♠ 8 4<br>♥ K 9 6 2<br>♦ A J 7 3<br>♣ 8 5 2', 'Four hearts: look for a major fit first.')}
+          </div>
+          <div class="callout c-green"><b>Partner opened 1NT?</b> No Stayman and no transfers in MiniBridge Plus — bid naturally. Add your points and bid the game you need: 3NT, or 3♥ / 3♠ with a 5-card major.</div>
+          <p>Peek at the 🪜 on each problem if you need the ladder.</p>`,
+      },
+      resp('1S', 'KJ62.A73.95.Q984', 12, '3S', 'You have four spades (a fit) and 10 HCP: invite with a raise to 3♠ (10–12 HCP).', 'respmajor'),
+      resp('1H', '83.952.K764.Q953', 12, 'P', 'You have only 5 HCP. You need 6 to answer, so Pass.', 'respmajor', { whyWrong: { '2H': 'You need 6 HCP to answer — you have 5.' } }),
+      resp('1D', '84.K962.AJ73.852', 13, '1H', 'You have four hearts. Look for a major fit first: 1♥.', 'respminor', { whyWrong: { '1N': 'With a 4-card major, bid the major first.' } }),
+      resp('1D', 'J62.K95.Q84.KJ73', 12, '1N', 'No 4-card major, balanced, 10 HCP (6–10) → 1NT.', 'respminor'),
+      resp('1N', 'Q62.K95.KQ4.J973', 16, '3N', 'Partner’s 1NT shows 15–17 HCP — and partner told you: 16. 16 + 11 = <b>27</b>. That is enough for game, so bid 3NT.', null, { ladder: 'plusgame', whyWrong: { '2N': '2NT asks partner whether to go on — but you can SEE you have enough: 27 is well over 25.' } }),
+      {
+        t: 'teach', title: 'How high? Add your points!',
+        owl: 'This is the secret of MiniBridge Plus: you know your partner’s HCP, so you know exactly how high to go.',
+        html: `<p>Add <b>your HCP + partner’s HCP</b>. Then:</p>${BQ_LADDERS.plusgame.html}
+          <div class="example-row">
+            ${ex('You 14 + partner 11 = 25', 'You have a heart fit', 'Game! Bid 4♥.')}
+            ${ex('You 12 + partner 9 = 21', 'You have a spade fit', 'Not enough for game. Stay low: 2♠.')}
+          </div>
+          <div class="callout c-red">⚠️ <b>Minors need more!</b> 5♣ or 5♦ takes 11 tricks — that is a lot. Unless you have a big fit, you are usually better off in 3NT. Game in a minor needs about <b>29</b> HCP.</div>`,
+      },
+      {
+        t: 'mc', kicker: 'How high?', q: 'You and partner have a <b>diamond</b> fit and 28 HCP together. Is it enough for game in diamonds (5♦)?', layout: 'wide', ladder: 'plusgame',
+        choices: ['Yes — 25 is game', 'No — a minor needs about 29, so try 3NT or stop lower', 'Yes — game in a minor is 33', 'No — you can never bid game in a minor'], a: 1,
+        why: 'Game in a major or notrump needs 25–26. Game in a minor needs about <b>29</b>, and slam needs 33. With 28 and a diamond fit, 3NT (needs only 25) is usually the better game.',
+      },
+      {
+        t: 'teach', title: 'When does the auction stop?',
+        owl: 'There are only three rules to remember.',
+        html: `<div class="callout"><b>1. The first Pass ends it.</b> After the opening bid, the first Pass is the end. The last bid is the contract. (The opener always has to bid — no Pass at the start.)</div>
+          <div class="callout c-red"><b>2. Every bid must be HIGHER than the last.</b> After 1♠ you can’t bid 1♥ — hearts are lower than spades. You could bid 2♥. If you slip, just change your bid — <b>no penalty</b>!</div>
+          <div class="callout c-green"><b>3. Declarer is whoever bid that suit first</b> (or notrump). Not who had more points. Example: North 1♠, South 3♠, North 4♠, South Pass. The contract is 4♠. North bid spades first, so North is declarer and South is dummy.</div>`,
+      },
+      Object.assign({
+        t: 'bid', kicker: 'Finish the auction', q: 'You hold 13 HCP. You opened 1♠, and partner (who has <b>7 HCP</b>) raised to 2♠. What do you bid?', hand: 'AQ973.K84.A62.75',
+        auction4: au('S', ['1S', '', '2S', '', '?']), a: 'P', ladder: 'plusgame', levels: 5,
+        why: '13 + 7 = 20. That is under 25, so you are not going to game. Pass: 2♠ is the contract.', whyWrong: { '4S': '13 + 7 = 20 — nowhere near the 25 you need for 4♠.', '3S': '20 HCP is not even close to enough to invite — partner already showed a minimum.' },
+      }),
+      Object.assign({
+        t: 'bid', kicker: 'Finish the auction', q: 'You hold 16 HCP. You opened 1♠, and partner (who has <b>10 HCP</b>) raised to 3♠. What do you bid?', hand: 'AKJ84.K5.A72.J63',
+        auction4: au('S', ['1S', '', '3S', '', '?']), a: '4S', ladder: 'plusgame', levels: 5,
+        why: '16 + 10 = <b>26</b>. That is enough for game in a major: 4♠.', whyWrong: { P: '26 HCP together is game! Don’t stop in 3♠.', '3N': 'You have a spade fit — a major fit beats notrump.' },
+      }),
+      {
+        t: 'mc', kicker: 'Who is declarer?', q: 'The auction went: North <b>1♠</b>, South <b>3♠</b>, North <b>4♠</b>, South Pass. Who is the declarer?', layout: 'wide',
+        diagram: '', auction4: au('N', ['1S', '', '3S', '', '4S', '', 'P']),
+        choices: ['North', 'South', 'East', 'West'], a: 0,
+        why: 'The contract is 4♠. North was the first player on the side to bid spades, so <b>North</b> is declarer. South is dummy.',
+      },
+      {
+        t: 'teach', title: 'Ready to play!',
+        owl: 'Now you know how a MiniBridge Plus hand goes. Time to try it for real!',
+        html: `<p>On the quest map, tap the green <b>➕ MiniBridge Plus</b> tile (right above Free Play: MiniBridge). The computer is your partner, and the Owl will give advice if you ask.</p>
+          <div class="callout c-green">Count → share your HCP → bid for the contract → play it. Remember: <b>25–26</b> game in a major or notrump, <b>29</b> in a minor, <b>33</b> for slam.</div>
+          <p>One last problem — a ⭐ challenge that goes beyond the lesson.</p>`,
+        button: 'On to the challenge ▶',
+      },
+      {
+        t: 'bid', challenge: true, kicker: '', q: 'You opened 1♦. Partner (who has <b>8 HCP</b>) bid <b>1♥</b>. What is your bid?', hand: 'A84.K6.KQ93.J752',
+        auction4: au('S', ['1D', '', '1H', '', '?']), a: '1N', ladder: 'plusgame', levels: 3,
+        challengeNote: 'Partner bid a NEW SUIT. What does that mean for you?',
+        why: 'A new suit from partner means you <b>must bid again</b> — you can’t Pass. You don’t have four hearts (no fit) and you don’t have four spades, but you are balanced. So bid <b>1NT</b>. (13 + 8 = 21 — not enough for game.)',
       },
     ],
   };
@@ -6020,6 +6415,10 @@ BQ_LESSONS.basics = {
         g.mini = g.mini || { hands: 0, declared: 0, made: 0, defended: 0, beat: 0, us: 0, them: 0 };
         for (const k2 of Object.keys(g.mini)) g.mini[k2] += p.mini[k2] || 0;
       }
+      if (p.miniPlus) {
+        g.miniPlus = g.miniPlus || { hands: 0, declared: 0, made: 0, defended: 0, beat: 0, us: 0, them: 0 };
+        for (const k2 of Object.keys(g.miniPlus)) g.miniPlus[k2] += p.miniPlus[k2] || 0;
+      }
     }
     return [...by.values()];
   }
@@ -6142,6 +6541,8 @@ BQ_LESSONS.basics = {
     syncProgress();
     const filter = mapFilter();
     const KIND = { bid: 'Bidding', play: 'Card Play', defense: 'Defense', review: 'Review', boss: 'Final Boss' };
+    const playable = COURSE.filter((c) => LESSONS[c.id]), isDone = (c) => !!(p.results && p.results[c.id] && p.results[c.id].best);
+    const doneN = playable.filter(isDone).length, nextC = playable.find((c) => !isDone(c)), nextId = nextC ? nextC.id : '';
     const tiles = COURSE.map((c, idx) => {
       if (filter !== 'all' && c.kind !== filter) return '';                    // Basics and the Final Bosses show under "All lessons" only
       const L = LESSONS[c.id];
@@ -6149,26 +6550,31 @@ BQ_LESSONS.basics = {
       const label = isBoss ? 'Final Boss' : `Lesson ${idx} · ${KIND[c.kind] || ''}`;
       const r = p.results && p.results[c.id];
       const best = r && r.best;
-      const gr = best ? `<span class="grade-badge ${gradeCls(best.grade)}">${best.grade}</span><div>${starsHTML(best.stars)}</div>${best.challenge ? '<div title="Challenge solved">🏆</div>' : ''}` : '';
-      return (c.section && filter === 'all' ? `<div class="section-title" style="grid-column:1/-1">${fmt(c.section)}</div>` : '') + `<button class="lesson-tile k-${c.kind} ${isDef ? 'defense' : ''} ${isBoss ? 'boss' : ''} ${L ? '' : 'soon'}" data-id="${c.id}" ${L ? '' : 'disabled'}>
+      const gr = best ? `<span class="grade-badge ${gradeCls(best.grade)}">${best.grade}</span><div>${starsHTML(best.stars)}</div>${best.pct != null ? `<div class="lt-pct">${best.pct}%</div>` : ''}${best.challenge ? '<div title="Challenge solved">🏆</div>' : ''}` : '';
+      return (c.section && filter === 'all' ? `<div class="section-title" style="grid-column:1/-1">${fmt(c.section)}</div>` : '') + `<button class="lesson-tile ${best ? 'done' : ''} ${c.id === nextId ? 'next' : ''} k-${c.kind} ${isDef ? 'defense' : ''} ${isBoss ? 'boss' : ''} ${L ? '' : 'soon'}" data-id="${c.id}" ${L ? '' : 'disabled'}>
         <div class="ic">${c.icon}</div>
-        <div class="tx"><div class="num">${label}</div><div class="tt">${fmt(c.title)}</div><div class="bl">${fmt(c.blurb)}</div></div>
+        <div class="tx"><div class="num">${label}</div><div class="tt">${fmt(c.title)}</div><div class="bl">${fmt(c.blurb)}</div>${best ? `<div class="lt-done">✓ Done · best ${best.pct != null ? best.pct + '%' : best.grade}${r.attempts > 1 ? ` · played ${r.attempts}×` : ''}${best.pct != null && best.pct < 90 ? ' · try for more stars!' : ''}</div>` : L ? `<div class="lt-new">${c.id === nextId ? '👉 Next up — not played yet' : 'Not played yet'}</div>` : ''}</div>
         <div class="gr">${gr}</div></button>`;
     }).join('');
     render(`<div class="wrap">
-      <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p></div>
+      <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p><p class="map-progress">✅ <b>${doneN} of ${playable.length}</b> lessons done${nextC ? ` · 👉 Next up: <b>${fmt(nextC.title)}</b>` : ' — you did them all! 🎉'}</p></div>
+      ${window.BQ_MINI && window.BQ_MINI.hasDuplicate && window.BQ_MINI.daily ? '<button class="free-play daily-tile" id="daily-play"><span class="ic">📅</span><span><b>Daily 4-Board Challenge</b><br><span class="bl">4 new boards every day, the same for everyone — new ones at midnight!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play xmas-tile" id="xmas-play"><span class="ic">🎄</span><span><b>Pre-Christmas Mini-Bridge Challenge</b><br><span class="bl">8 boards, the same for everyone — you declare, and results are matchpointed. Open until Christmas morning!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play dup-tile" id="dup-play"><span class="ic">🏆</span><span><b>Duplicate MiniBridge</b><br><span class="bl">Play the same deals as everyone else and see how you compare!</span></span><span class="go">Play ▶</span></button>' : ''}
       <button class="free-play home-tile" id="home-score"><span class="ic">🏠</span><span><b>Score a game at home</b><br><span class="bl">Rubber bridge or Chicago — keeps score for your 4-person game and tracks dealer &amp; vulnerability.</span></span><span class="go">Open ▶</span></button>
       <div class="map-filter" role="group" aria-label="Show lessons">${FILTERS.map(([k, label]) => `<button data-f="${k}" class="${k === filter ? 'sel' : ''}">${label}${k === 'all' ? '' : ` <span class="n">${COURSE.filter((c) => c.kind === k).length}</span>`}</button>`).join('')}</div>
       <div class="map">${tiles}</div>
-      <button class="free-play" id="free-play" style="margin-top:22px"><span class="ic">🎲</span><span><b>Free Play: MiniBridge</b><br><span class="bl">Play whole hands against the computer — no bidding, just play!</span></span><span class="go">Play ▶</span></button></div>`, keep === 'keep' ? { keepScroll: true } : undefined);
+      <button class="free-play plus-tile" id="plus-play" style="margin-top:22px"><span class="ic">➕</span><span><b>MiniBridge Plus</b><br><span class="bl">Points face up, but you bid for the contract!</span></span><span class="go">Play ▶</span></button>
+      <button class="free-play" id="free-play" style="margin-top:12px"><span class="ic">🎲</span><span><b>Free Play: MiniBridge</b><br><span class="bl">Play whole hands against the computer — no bidding, just play!</span></span><span class="go">Play ▶</span></button></div>`, keep === 'keep' ? { keepScroll: true } : undefined);
     document.getElementById('home-score').onclick = () => { location.href = 'homescore.html'; };
     app.querySelectorAll('.map-filter button').forEach((b) => (b.onclick = () => { try { localStorage.setItem('bq.mapFilter', b.dataset.f); } catch (e) { /* not remembered */ } showMap('keep'); }));
     app.querySelectorAll('.lesson-tile[data-id]').forEach((b) => (b.onclick = () => startLesson(b.dataset.id)));
     document.getElementById('free-play').onclick = () => window.BQ_MINI && window.BQ_MINI.start();
+    document.getElementById('plus-play').onclick = () => window.BQ_MINI && window.BQ_MINI.plus && window.BQ_MINI.plus();
     const xmasTile = document.getElementById('xmas-play');
     if (xmasTile) xmasTile.onclick = () => window.BQ_MINI.xmas();
+    const dailyTile = document.getElementById('daily-play');
+    if (dailyTile) dailyTile.onclick = () => window.BQ_MINI.daily();
     const dupTile = document.getElementById('dup-play');
     if (dupTile) dupTile.onclick = () => window.BQ_MINI.duplicate();
   }
@@ -6321,18 +6727,20 @@ BQ_LESSONS.basics = {
   };
 
   /* --- bidding box --- */
-  function bidboxHTML(levels, above, dbl) {
+  // soft = bids that are too low look dim but stay tappable (MiniBridge Plus shows a friendly message instead of blocking them)
+  function bidboxHTML(levels, above, dbl, soft) {
     let h = '<div class="bidbox">';
     for (let lv = 1; lv <= levels; lv++) {
       h += '<div class="row">' + 'CDHSN'.split('').map((s) => {
-        const b = lv + s;
-        return `<button data-b="${b}" ${B.bidRank(b) <= above ? 'disabled' : ''}>${bidHTML(b)}</button>`;
+        const b = lv + s, low = B.bidRank(b) <= above;
+        return `<button data-b="${b}" ${low ? (soft ? 'class="low"' : 'disabled') : ''}>${bidHTML(b)}</button>`;
       }).join('') + '</div>';
     }
     return h + '<div class="row"><button class="pass" data-b="P">Pass</button>' + (dbl ? '<button class="dbl" data-b="X"><b class="x">X</b> Double</button>' : '') + '</div></div>';
   }
   STEP.bid = (st, stage) => {
-    const above = Math.max(-1, ...(st.auction || []).map((c) => B.bidRank(c.b)));
+    const calls4 = st.auction4 ? st.auction4.calls.filter((b) => /^[1-7][CDHSN]$/.test(b)).map((b) => ({ b })) : [];
+    const above = Math.max(-1, ...(st.auction || calls4).map((c) => B.bidRank(c.b)));
     stage.innerHTML = `<div class="panel">${kickerHTML(st)}${ladderChip(st)}
       <div class="q-text">${fmt(st.q || 'What do you bid?')}</div>
       <div class="q-layout"><div class="left">${visualHTML(st)}</div>
@@ -6939,10 +7347,11 @@ BQ_LESSONS.basics = {
   /* ---------------- boot ---------------- */
   store.load();
   // expose a few helpers for lesson files that want custom visuals
-  window.BQ = { askConfirm, suitRows, handHTML, handBox, handTextHTML, cardHTML, auctionHTML, fmt, bidHTML, dealHTML, render, store, beep, toast, confetti, showMap, esc, SEATNAME,
+  window.BQ = { bidboxHTML, askConfirm, suitRows, handHTML, handBox, handTextHTML, cardHTML, auctionHTML, fmt, bidHTML, dealHTML, render, store, beep, toast, confetti, showMap, esc, SEATNAME,
     setBusy: (v) => { inLesson = v; } };
   // boot after every script (including Free Play) has loaded
   window.addEventListener('DOMContentLoaded', () => {
+    if (location.hash === '#daily' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
     if (location.hash === '#challenge' && window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.xmas) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.xmas(); return; }
     if (store.player()) showMap(); else showHome();
   });
@@ -6965,8 +7374,9 @@ BQ_LESSONS.basics = {
   function player() { return store.player(); }
   function saveStats(fn) {
     const p = player(); if (!p) return;
-    p.mini = p.mini || { hands: 0, declared: 0, made: 0, defended: 0, beat: 0, us: 0, them: 0 };
-    fn(p.mini); store.save();
+    const key = G && G.plus ? 'miniPlus' : 'mini';          // MiniBridge Plus keeps its own totals (kept on this device only)
+    p[key] = p[key] || { hands: 0, declared: 0, made: 0, defended: 0, beat: 0, us: 0, them: 0 };
+    fn(p[key]); store.save();
   }
   const kidSeats = () => (G && G.side === 'NS' ? ['N', 'S'] : ['S']);
   const contractText = (c) => bidHTML(c.level + c.strain);
@@ -6987,10 +7397,10 @@ BQ_LESSONS.basics = {
     showAnnounce();
   }
   function header(extra) {
-    const ss = S.session, dup = G && G.dup;
+    const ss = G && G.plus ? S.plusSession : S.session, dup = G && G.dup;
     return `<div class="lesson-head">
       <button class="chip-btn" id="mb-quit" title="${dup ? 'Leave this board' : 'Back to the map'}">✕</button>
-      <div class="title">${dup ? (dup.game === 'xmas' ? `🎄 <span class="lbl-long">Challenge · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
+      <div class="title">${dup ? (dup.game === 'daily' ? `📅 <span class="lbl-long">Daily · </span>Board ${dup.number} of ${dup.total}` : dup.game === 'xmas' ? `🎄 <span class="lbl-long">Challenge · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : G && G.plus ? '➕ <span class="lbl-long">Free Play: </span>MiniBridge Plus' : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
       <div class="head-gap" style="flex:1"></div>
       ${dup ? `<div class="score-pill" title="Your username">👤 ${esc(dup.user)}</div>` : `<div class="score-pill" title="Points this session">You ${ss.us} · Them ${ss.them}</div>`}
       ${extra || ''}
@@ -6999,7 +7409,7 @@ BQ_LESSONS.basics = {
   function wireQuit() {
     document.getElementById('mb-quit').onclick = () => {
       const dup = G && G.dup;
-      const leave = () => { Q.setBusy(false); if (dup) (dup.game === 'xmas' ? xmasHome() : dupHome()); else Q.showMap(); };
+      const leave = () => { Q.setBusy(false); if (G) G.left = true; if (dup) (dup.game === 'daily' ? dailyHome() : dup.game === 'xmas' ? xmasHome() : dupHome()); else Q.showMap(); };
       if (G && G.st && G.st.history.length < 13) Q.askConfirm(dup ? 'Leave this board? You will get the same board again next time.' : 'Leave this hand?', 'Leave', leave);
       else if (dup && !G.done) Q.askConfirm('Leave this board? You will get the same board again next time.', 'Leave', leave);
       else leave();
@@ -7032,7 +7442,7 @@ BQ_LESSONS.basics = {
     const weDeclare = G.side === 'NS';
     Q.render(`<div class="wrap">${header()}
       <div class="panel">
-        <h2>${dup ? (dup.game === 'xmas' ? `🎄 Challenge board ${dup.number} of ${dup.total} — everyone plays these same cards` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
+        <h2>${dup ? (dup.game === 'daily' ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : dup.game === 'xmas' ? `🎄 Challenge board ${dup.number} of ${dup.total} — everyone plays these same cards` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
         ${dup ? '<p>Count your own HCP. Online, the other players’ points are kept <b>private</b>.</p>' : '<p>Everyone counts their HCP and says it out loud, starting with the dealer:</p>'}
         ${dup ? '' : `<div class="row" style="gap:10px;margin-bottom:10px">${order.map((x) => `<div class="call ${x === 'S' ? 'you' : ''}" style="padding:8px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)"><div class="who">${SEATNAME[x]}${x === 'S' ? ' (you)' : x === 'N' ? ' (partner)' : ''}</div><div class="b">${m.hcp[x]} HCP</div></div>`).join('')}</div>`}
         <div class="callout ${weDeclare ? 'c-green' : 'blue'}">${dup ? '' : `North-South have <b>${ns}</b> · East-West have <b>${ew}</b>.<br>`}
@@ -7040,7 +7450,7 @@ BQ_LESSONS.basics = {
             : `East-West have more, so they declare: <b>${SEATNAME[m.declarer]}</b> is declarer. You and partner (North) are the <b>defenders</b> — try to set them!`}</div>
         <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
         <div class="next-row" style="justify-content:space-between">
-          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'xmas' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
+          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'xmas' || dup.game === 'daily' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
           <button class="btn green" id="mb-go">${weDeclare ? 'See dummy & choose the contract ▶' : 'Start the play ▶'}</button>
         </div>
       </div></div>`);
@@ -7100,7 +7510,7 @@ BQ_LESSONS.basics = {
     G.contract = contract;
     // Free Play and the Christmas challenge use the smarter defenders (everyone's HCP is announced at the table).  The ordinary
     // Duplicate game keeps the original defenders so results already on the server stay comparable.
-    const smartDef = !G.dup || G.dup.game === 'xmas';
+    const smartDef = !G.dup || G.dup.game === 'xmas' || G.dup.game === 'daily';
     G.st = P.newPlay(G.hands, contract, G.m.declarer, smartDef ? (G.dup ? { smart: true, mini: true } : { smart: true, signals: G.side === 'EW', hcp: G.m.hcp }) : null);
     G.lastTrick = null;
     Q.setBusy(true);
@@ -7178,7 +7588,7 @@ BQ_LESSONS.basics = {
       if (ours) beep('good');
       G.pause = true;
       drawTable(`${ours ? '✅' : '❌'} ${SEATNAME[w]} wins the trick.`);
-      setTimeout(() => { G.pause = false; G.lastTrick = null; loop(); }, Math.max(900, S.speed * 1.6));
+      const g0 = G; setTimeout(() => { if (G !== g0 || G.left) return; G.pause = false; G.lastTrick = null; loop(); }, Math.max(900, S.speed * 1.6));
     } else loop();
   }
   function loop() {
@@ -7188,19 +7598,20 @@ BQ_LESSONS.basics = {
     if (kidSeats().includes(seat)) return drawTable();
     drawTable();
     const gen = G.gen = (G.gen || 0) + 1;
-    setTimeout(() => { if (G.st === st && G.gen === gen && P.turnOf(st) === seat) afterPlay(seat, P.botPlay(st, seat)); }, S.speed);
+    setTimeout(() => { if (G && !G.left && G.st === st && G.gen === gen && P.turnOf(st) === seat) afterPlay(seat, P.botPlay(st, seat)); }, S.speed);
   }
 
   /* ---------------- result ---------------- */
   function finish() {
     Q.setBusy(false);
-    if (G.dup) return G.dup.game === 'xmas' ? xmasFinish() : dupFinish();
+    if (G.dup) return G.dup.game === 'daily' ? dailyFinish() : G.dup.game === 'xmas' ? xmasFinish() : dupFinish();
     const st = G.st, m = G.m, c = G.contract;
     const tricks = st.tricks[G.side];
     const sc = P.miniScore(c, tricks);
     const weDeclared = G.side === 'NS';
     const us = weDeclared ? sc.declarer : sc.defenders, them = weDeclared ? sc.defenders : sc.declarer;
-    S.session.us += us; S.session.them += them; S.session.hands++;
+    const ss = G.plus ? S.plusSession : S.session;
+    ss.us += us; ss.them += them; ss.hands++;
     saveStats((x) => {
       x.hands++; x.us += us; x.them += them;
       if (weDeclared) { x.declared++; if (sc.made) x.made++; } else { x.defended++; if (!sc.made) x.beat++; }
@@ -7212,20 +7623,21 @@ BQ_LESSONS.basics = {
     const detail = sc.made
       ? `Trick points ${sc.trickPoints} + ${sc.game ? 'game bonus 300' : 'part-score bonus 50'} = <b>${sc.declarer}</b> for ${weDeclared ? 'you' : 'them'}.`
       : `${sc.down} trick${sc.down > 1 ? 's' : ''} short × 50 = <b>${sc.defenders}</b> set points for ${weDeclared ? 'them' : 'you'}.`;
-    S.dealer = P.nextSeat(S.dealer);
-    const p = player(), mm = p && p.mini;
+    if (G.plus) S.pDealer = P.nextSeat(S.pDealer); else S.dealer = P.nextSeat(S.dealer);
+    const p = player(), mm = p && p[G.plus ? 'miniPlus' : 'mini'];
     Q.render(`<div class="wrap">${header()}
       <div class="panel results">
         <h2>${headline}</h2>
         <div class="line">${detail}</div>
-        <div class="line">This session: You <b>${S.session.us}</b> · Them <b>${S.session.them}</b> (${S.session.hands} hand${S.session.hands > 1 ? 's' : ''})</div>
+        <div class="line">This session: You <b>${ss.us}</b> · Them <b>${ss.them}</b> (${ss.hands} hand${ss.hands > 1 ? 's' : ''})</div>
         ${mm ? `<div class="line muted">All-time: declared ${mm.declared} (made ${mm.made}) · defended ${mm.defended} (set them ${mm.beat})</div>` : ''}
         <div class="row" style="justify-content:center;margin:16px 0"><button class="btn green" id="mb-next">🃏 Next hand ▶</button><button class="btn ghost" id="mb-map">🗺️ Lesson map</button></div>
+        ${G.plus ? plusResultHTML() : ''}
         <div class="q-kicker">👀 All four hands</div>
         <div style="display:flex;justify-content:center">${Q.dealHTML(Object.fromEntries(P.SEATS.map((s) => [s, P.handString(st.start[s])])), { you: 'S', contract: c.level + c.strain, declarer: m.declarer })}</div>
       </div></div>`);
     wireQuit();
-    document.getElementById('mb-next').onclick = start;
+    document.getElementById('mb-next').onclick = G.plus ? startPlus : start;
     document.getElementById('mb-map').onclick = Q.showMap;
     if (good) { beep('win'); confetti(30); }
   }
@@ -7356,7 +7768,7 @@ BQ_LESSONS.basics = {
     const b = view.board, n = view.results.length;
     const y = view.you || { contract: (view.results[0] || {}).contract || '1N', pub: true };
     const handsStr = Object.fromEntries(P.SEATS.map((s) => [s, P.handString(P.sortHand(b.hands[s]))]));
-    Q.render(`<div class="wrap">${opts.xmas ? xmasHead('Board ' + b.number) : dupHead('Board ' + b.number)}
+    Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : opts.xmas ? xmasHead('Board ' + b.number) : dupHead('Board ' + b.number)}
       <div class="panel results">
         <h2>${y.pub ? `Board ${b.number} — everyone’s results` : (opts.headline || `Board ${b.number}: ${bidHTML(y.contract)} ${resultWord(y.contract, y.tricks)}`)}</h2>
         ${y.pub ? '<div class="line muted">Ranked by score. Every player was declarer (South).</div>' : `<div class="line">Your score: <b>${y.score}</b></div>`}
@@ -7366,11 +7778,11 @@ BQ_LESSONS.basics = {
           : `<div class="dup-big">${y.pct}%</div><div class="line"><b>${ordinal(y.rank)}</b> of ${n} players on this board</div>`}
         ${resultsTable(view.results)}
         ${view.summary && view.summary.pct !== null ? `<div class="line" style="margin-top:10px">Your running total: <b>${view.summary.pct}%</b> over ${view.summary.compared} board${view.summary.compared > 1 ? 's' : ''}</div>` : ''}
-        ${opts.xmas ? xmasButtons() : dupButtons()}
+        ${opts.daily ? dailyButtons() : opts.xmas ? xmasButtons() : dupButtons()}
         <div class="q-kicker" style="margin-top:14px">👀 All four hands</div>
         <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: 'S' })}</div>
       </div></div>`);
-    if (opts.xmas) wireXmas(opts.back); else wireDup(opts.back);
+    if (opts.daily) wireDaily(opts.back); else if (opts.xmas) wireXmas(opts.back); else wireDup(opts.back);
   }
   async function dupMine() {
     const user = needUser(); if (!user) return;
@@ -7588,7 +8000,295 @@ BQ_LESSONS.basics = {
     } catch (e) { xmasHome(dupError(e)); }
   }
 
-  window.BQ_MINI = { start, duplicate: dupHome, xmas: xmasHome, hasDuplicate: !!SERVER };
+  /* =====================================================================================================
+     MINIBRIDGE PLUS — points face up, but the contract comes from a real auction.
+     Only one side bids (the side that can open; more HCP if both can).  That side tells its HCP first; the other side stays
+     silent and keeps its points private.  No conventions.  The engine is the PlusBid block (window.PlusBid).
+     ===================================================================================================== */
+  const X = window.PlusBid, B = window.Bridge;
+  S.pDealer = 'N'; S.pmode = 'mix'; S.plusSession = { us: 0, them: 0, hands: 0 };
+
+  function startPlus() {
+    Q.setBusy(false);
+    let hands, m;
+    do { hands = P.dealHands(); m = X.plusSetup(hands, S.pDealer); } while (m.redeal || (S.pmode === 'declare' && m.side !== 'NS'));
+    G = { plus: true, hands, setup: m, side: m.side, auction: [], contract: null, st: null, hint: null, tip: '', why: null };
+    G.m = { hcp: m.hcp, side: m.side };
+    showPlusAnnounce();
+  }
+  const sideName = (side) => (side === 'NS' ? 'North-South' : 'East-West');
+  const bidderTag = (x, weBid) => `${SEATNAME[x]}${x === 'S' ? ' (you)' : x === 'N' && weBid ? ' (partner)' : ''}`;
+
+  function showPlusAnnounce() {
+    const m = G.setup, weBid = m.side === 'NS', dealer = S.pDealer;
+    const pair = weBid ? ['N', 'S'] : ['E', 'W'], tot = m.hcp[pair[0]] + m.hcp[pair[1]];
+    Q.render(`<div class="wrap">${header()}
+      <div class="panel">
+        <h2>➕ New hand — ${SEATNAME[dealer]} dealt</h2>
+        <p>Count your HCP. The side that is <b>bidding</b> tells its HCP out loud <b>before</b> the auction starts. The other side stays silent and keeps its points private.</p>
+        <div class="row" style="gap:10px;margin-bottom:10px">${pair.map((x) => `<div style="padding:8px 14px;border-radius:12px;background:#fff;border:2px solid ${x === 'S' ? 'var(--gold)' : 'var(--line)'}"><div class="who" style="font-size:.85rem;color:var(--muted);font-weight:700">${bidderTag(x, weBid)}</div><div style="font-size:1.4rem;font-weight:900">${m.hcp[x]} HCP</div></div>`).join('')}
+          <div style="padding:8px 14px;border-radius:12px;background:#eaf7ee;border:2px solid #2fbf71"><div style="font-size:.85rem;color:var(--muted);font-weight:700">${sideName(m.side)} together</div><div style="font-size:1.4rem;font-weight:900">${tot} HCP</div></div></div>
+        <div class="callout ${weBid ? 'c-green' : 'blue'}">${weBid
+          ? `🎉 <b>North-South have the auction.</b> You and North will bid. East-West stay silent.`
+          : `<b>East-West have the auction.</b> They will bid, and you and partner (North) are the <b>defenders</b> — try to set the contract!`}</div>
+        <div class="callout">📏 <b>How high?</b> ${fmt(X.GUIDE)}</div>
+        <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
+        <div class="next-row" style="justify-content:space-between">
+          <div class="row"><label class="muted"><input type="checkbox" id="pl-declare" ${S.pmode === 'declare' ? 'checked' : ''}> Give my side the auction (I always bid)</label></div>
+          <button class="btn green" id="pl-go">${weBid ? 'Start the bidding ▶' : 'Watch the bidding ▶'}</button>
+        </div>
+      </div></div>`);
+    wireQuit();
+    const dc = document.getElementById('pl-declare');
+    dc.onchange = (e) => { S.pmode = e.target.checked ? 'declare' : 'mix'; };
+    document.getElementById('pl-go').onclick = () => showPlusAuction();
+  }
+
+  function plusCallsHTML() {
+    const au = G.auction, m = G.setup;
+    const boxes = au.map((c) => `<div class="pl-call ${c.seat === 'S' ? 'you' : ''}"><div class="who">${SEATNAME[c.seat]}${c.seat === 'S' ? ' (you)' : ''}</div><div class="b">${c.b === 'P' ? 'Pass' : bidHTML(c.b)}</div></div>`);
+    if (!X.plusDone(au)) boxes.push(`<div class="pl-call wait"><div class="who">${SEATNAME[X.plusTurn(m, au)]}</div><div class="b">…</div></div>`);
+    return `<div class="pl-calls">${boxes.join('<span class="muted">→</span>')}</div><div class="pl-note">${sideName(m.side === 'NS' ? 'EW' : 'NS')} stay silent.</div>`;
+  }
+  function showPlusAuction(msgHTML) {
+    const m = G.setup, au = G.auction, weBid = m.side === 'NS', done = X.plusDone(au);
+    const turn = done ? null : X.plusTurn(m, au), kidTurn = !done && weBid && turn === 'S';
+    const pair = weBid ? ['N', 'S'] : ['E', 'W'], tot = m.hcp[pair[0]] + m.hcp[pair[1]];
+    const above = Math.max(-1, ...au.map((c) => (c.b === 'P' ? -1 : B.bidRank(c.b))));
+    const k = done ? X.plusContract(au) : null;
+    Q.render(`<div class="wrap">${header()}
+      <div class="panel">
+        <h2>🗣️ The auction — ${sideName(m.side)} bid</h2>
+        <div class="q-layout"><div class="left">
+          <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
+          <div class="callout" style="margin-top:8px">${pair.map((x) => `${SEATNAME[x]} <b>${m.hcp[x]}</b>`).join(' + ')} = <b>${tot} HCP</b> together.<br><span style="font-size:.95rem">${fmt(X.GUIDE)}</span></div>
+          ${weBid ? '' : '<div class="callout blue">You are a defender, so you do not bid. Watch how the contract is reached.</div>'}
+        </div><div class="right">
+          ${plusCallsHTML()}
+          ${G.why ? `<div class="pl-note">${fmt(`${SEATNAME[G.why.seat]} bid ${B.bidText(G.why.bid)} — ${G.why.why}`)}</div>` : ''}
+          ${G.tip ? `<div class="callout blue">🦉 ${fmt(G.tip)}</div>` : ''}
+          <div id="pl-msg">${msgHTML || ''}</div>
+          ${kidTurn ? `<p style="margin:6px 0"><b>${au.length ? 'Your bid:' : 'You open the bidding. What is your bid?'}</b></p><div id="pl-box">${Q.bidboxHTML(7, above, false, true)}</div>
+            <div id="pl-advice" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn small" id="pl-owl">🦉 Owl’s advice</button></div>`
+            : done ? `<div class="callout c-green">🏁 <b>The auction is over!</b> Contract: <b>${contractText({ level: k.level, strain: k.strain })}</b> by <b>${SEATNAME[k.declarer]}</b>
+                <br><span style="font-size:.95rem">${SEATNAME[k.declarer]} was the first to bid ${k.strain === 'N' ? 'notrump' : SUITNAME[k.strain]}, so ${SEATNAME[k.declarer]} is declarer and ${SEATNAME[k.dummy]} is dummy.</span><br>
+                ${weBid ? 'You will play <b>both</b> hands: yours and North’s.' : 'You and North are the <b>defenders</b>.'}</div>
+              <div class="row" style="margin-top:10px"><button class="btn green" id="pl-play">Play the hand ▶</button></div>`
+            : `<p class="muted" style="margin:10px 0">${SEATNAME[turn]} is thinking…</p>`}
+        </div></div></div></div>`, { keepScroll: true });
+    wireQuit();
+    if (kidTurn) {
+      const pass = document.querySelector('#pl-box .pass');
+      if (pass && !au.length) { pass.disabled = true; pass.style.opacity = '.3'; }          // the opener must bid
+      document.querySelectorAll('#pl-box button[data-b]').forEach((b) => (b.onclick = () => {
+        const bid = b.dataset.b, chk = X.plusLegal(au, bid);
+        if (!chk.ok) { document.getElementById('pl-msg').innerHTML = `<div class="callout c-red">${esc(chk.msg)}</div>`; return; }
+        if (!au.length) { const t = X.openTip(G.hands.S, bid); G.tip = t || ''; }
+        G.why = null;
+        plusCommit('S', bid);
+      }));
+      document.getElementById('pl-owl').onclick = () => {
+        const r = X.plusCall(G.hands.S, au, 'S', m.hcp.N);
+        document.getElementById('pl-advice').innerHTML = `<div class="callout blue">🦉 I would ${r.bid === 'P' ? '<b>Pass</b>' : `bid <b>${bidHTML(r.bid)}</b>`}. ${fmt(r.why)}</div>`;
+      };
+    } else if (done) {
+      document.getElementById('pl-play').onclick = () => beginPlay(G.contract);
+    } else {
+      const g = G, n = au.length, seat = turn;
+      setTimeout(() => {
+        if (G !== g || G.left || G.auction.length !== n) return;
+        const r = X.plusCall(G.hands[seat], G.auction, seat, G.setup.hcp[P.partnerOf(seat)]);
+        G.why = { seat, bid: r.bid, why: r.why };
+        plusCommit(seat, r.bid);
+      }, S.speed + 300);
+    }
+  }
+  const SUITNAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+  function plusCommit(seat, bid) {
+    G.auction.push({ seat, b: bid });
+    if (X.plusDone(G.auction)) {
+      const k = X.plusContract(G.auction);
+      G.contract = { level: k.level, strain: k.strain };
+      G.m = { hcp: G.setup.hcp, declarer: k.declarer, dummy: k.dummy, side: k.side };
+      G.side = k.side;
+    }
+    showPlusAuction();
+  }
+  // the auction, the reason, and the Owl's comparison — shown on the result screen
+  function plusResultHTML() {
+    const m = G.setup, c = G.contract, k = G.m;
+    const par = X.plusPar(G.hands[k.declarer], G.hands[k.dummy]);
+    const same = par.level === c.level && par.strain === c.strain;
+    const calls = G.auction.map((x) => `<div class="pl-call ${x.seat === 'S' ? 'you' : ''}"><div class="who">${SEATNAME[x.seat]}</div><div class="b">${x.b === 'P' ? 'Pass' : bidHTML(x.b)}</div></div>`).join('<span class="muted">→</span>');
+    return `<div class="q-kicker">🗣️ The auction</div><div class="pl-calls" style="justify-content:center">${calls}</div>
+      <div class="pl-note">${sideName(m.side === 'NS' ? 'EW' : 'NS')} stayed silent. HCP: North ${m.hcp.N} · East ${m.hcp.E} · South ${m.hcp.S} · West ${m.hcp.W}</div>
+      <div class="callout">${esc(m.why)}</div>
+      <div class="callout ${same ? 'c-green' : 'blue'}">🦉 ${same ? `Great bidding! ${contractText(c)} is just what I would choose.` : `I would have chosen <b>${bidHTML(par.level + par.strain)}</b> for these two hands. ${fmt(par.why)}`}</div>`;
+  }
+
+  /* =====================================================================================================
+     DAILY 4-BOARD CHALLENGE — 4 boards, the same for everyone, new boards every night at midnight (Eastern).
+     Same rules as the Pre-Christmas Challenge: you declare, robots defend, no hints, and no scores are shown until
+     you have finished all 4.  Once the day is over, that day's standings are public ("Yesterday's standings").
+     ===================================================================================================== */
+  const DAILY_TOTAL = 4;
+  const dailyKey = () => { const p = player(); return p ? p.id : '_'; };
+  const dailyUser = () => { const m = ls.get('bq.dailyUsers', {}), u = m && m[dailyKey()]; return typeof u === 'string' && USER_RE.test(u) ? u : ''; };
+  const setDailyUser = (u) => { const m = ls.get('bq.dailyUsers', {}) || {}; m[dailyKey()] = u; ls.set('bq.dailyUsers', m); };
+  const dailyHead = (title) => `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">📅 ${title}</div></div>`;
+  const dailyButtons = (skip) => `<div class="row dup-btns">
+      ${skip === 'home' ? '' : '<button class="btn green" id="dl-home">📅 Daily home</button>'}
+      ${skip === 'mine' ? '' : '<button class="btn ghost" id="dl-mine">📋 My results</button>'}
+      ${skip === 'leaders' ? '' : '<button class="btn ghost" id="dl-leaders">🏅 Today’s standings</button>'}
+    </div>`;
+  function wireDaily(back) {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('dup-back', back || Q.showMap); on('dl-next', dailyNext); on('dl-home', () => dailyHome()); on('dl-mine', () => dailyMine()); on('dl-leaders', () => dailyLeaders());
+  }
+  const dailyIn = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return 'at midnight'; const h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3); return 'in ' + (h ? h + ' hr ' : '') + m + ' min'; };
+  const dailyDate = (id) => { const s = String(id), d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12)); return d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }); };
+  async function dailyHome(note, editName) {
+    Q.setBusy(false); G = null;
+    let stat = null; try { stat = await api('/api/daily/status'); } catch (e) { /* offline: the server will say so when you try to play */ }
+    const p = player(), saved = dailyUser(), asking = !saved || editName;
+    const guess = saved || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || dupUser() || ls.get('bq.xmasUser', '');
+    const who = stat && stat.entrants && stat.entrants.length
+      ? `<p style="margin:6px 0"><b>${stat.total}</b> player${stat.total === 1 ? '' : 's'} today · <b>${stat.completed}</b> finished all ${stat.boards}</p>
+         <div class="row" style="gap:8px">${stat.entrants.map((e) => `<span style="background:${e.finished >= stat.boards ? '#e3f7ea' : '#fff'};border:2px solid ${e.finished >= stat.boards ? '#1f9d55' : 'var(--line)'};border-radius:999px;padding:5px 12px;font-weight:700${e.user.toLowerCase() === saved.toLowerCase() ? ';box-shadow:0 0 0 3px #f6b93b' : ''}">${e.finished >= stat.boards ? '✅ ' : ''}${esc(e.user)} <span class="muted" style="font-weight:600">${e.finished}/${stat.boards}</span></span>`).join('')}</div>`
+      : '<p class="muted">Nobody has played today yet — be the first!</p>';
+    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}
+      <div class="panel">
+        <h2>📅 Daily 4-Board Challenge</h2>
+        <p><b>4 boards</b> — the <b>same 4 deals</b> for every player today. You are always the declarer, and the robots defend. Your score on each board is compared with everyone else’s, matchpoint style.</p>
+        <p><b>The results are a surprise:</b> no scores or rankings are shown until you finish all 4 boards.</p>
+        <div class="callout c-green">🌙 ${stat ? `<b>${dailyDate(stat.day)}.</b> New boards <b>${dailyIn(stat.resetsAt)}</b> — at midnight Eastern.` : 'New boards every night at midnight Eastern.'} Come back every day!</div>
+        <div class="q-kicker">👥 Who has played today</div>${who}
+        <div class="callout">🚫🦉 <b>No hints</b> in the challenge.</div>
+        ${asking ? `<p style="margin:12px 0 4px"><b>Pick a username</b> <span class="muted">— letters and numbers only. Use the <b>same one every time</b> so we can find your boards!</span></p>
+          <input type="text" id="dl-user" maxlength="20" value="${esc(guess)}" placeholder="Username" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+          <div id="dl-msg">${note || ''}</div>
+          <div class="row"><button class="btn green" id="dl-go">Continue ▶</button></div>`
+        : `<p style="margin:12px 0 4px">Playing as <b>${esc(saved)}</b> <button class="btn small ghost" id="dl-change">Not you? Change name</button></p>
+          <div id="dl-msg">${note || ''}</div><div id="dl-status" class="muted">Checking your progress…</div>`}
+        ${stat && stat.yesterday ? '<div class="row" style="margin-top:12px"><button class="btn ghost" id="dl-yday">🏆 Yesterday’s final standings</button></div>' : ''}
+      </div></div>`);
+    wireDaily(Q.showMap);
+    const yd = document.getElementById('dl-yday'); if (yd) yd.onclick = () => dailyLeaders(stat.yesterday);
+    if (asking) {
+      const inp = document.getElementById('dl-user');
+      const go = () => {
+        const u = inp.value.trim();
+        if (!USER_RE.test(u)) { document.getElementById('dl-msg').innerHTML = '<div class="callout c-red">Type a username first: 1 to 20 letters and numbers, no spaces.</div>'; inp.focus(); return; }
+        setDailyUser(u); dailyHome();
+      };
+      document.getElementById('dl-go').onclick = go;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      return;
+    }
+    document.getElementById('dl-change').onclick = () => dailyHome(note, true);
+    try {
+      await flushPending();
+      const d = await api('/api/player/' + encodeURIComponent(saved) + '?game=daily');
+      const el = document.getElementById('dl-status'); if (!el) return;
+      if (d.complete) {
+        el.innerHTML = `<div class="callout c-green">🎉 You finished today’s ${DAILY_TOTAL} boards! Come back after midnight for new ones.</div>${dailyButtons('home')}`;
+      } else {
+        const n = d.played || 0;
+        el.innerHTML = `<div style="margin:8px 0"><b>Boards finished today: ${n} of ${DAILY_TOTAL}</b></div>
+          <div style="background:#e8e2d0;border-radius:999px;height:14px;overflow:hidden"><div style="width:${Math.round((n / DAILY_TOTAL) * 100)}%;height:100%;background:var(--good)"></div></div>
+          <div class="row"><button class="btn green" id="dl-next">${n ? `▶ Continue with board ${n + 1}` : '▶ Start board 1'}</button></div>`;
+        wireDaily(Q.showMap);
+      }
+    } catch (e) { const el = document.getElementById('dl-status'); if (el) el.innerHTML = dupError(e) + '<div class="row"><button class="btn" id="dl-home">Try again</button></div>'; wireDaily(Q.showMap); }
+  }
+  async function dailyNext() {
+    const user = dailyUser(); if (!user) return dailyHome();
+    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}<div class="panel"><p class="big">🃏 Dealing your next board…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      await flushPending();
+      const d = await api('/api/next', { user, game: 'daily' });
+      if (d.done) return dailyHome();
+      const hands = {}; P.SEATS.forEach((s) => (hands[s] = P.sortHand(d.board.hands[s])));
+      const m = P.miniSetup(hands, 'S');
+      if (m.redeal || m.side !== 'NS') throw new Error('This board is not set up for MiniBridge. Please tell your teacher (daily board ' + d.board.number + ').');
+      G = { hands, m, side: 'NS', contract: null, st: null, hint: null, dup: { game: 'daily', id: d.board.id, number: d.board.number, user, total: d.total || DAILY_TOTAL } };
+      showAnnounce();
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+  async function dailyFinish() {
+    const st = G.st, c = G.contract, dup = G.dup, tricks = st.tricks.NS;
+    G.done = true;
+    const payload = { user: dup.user, boardId: dup.id, contract: c.level + c.strain, tricks };
+    Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><p class="big">📨 Saving your board…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      const r = await api('/api/result', payload);
+      if (r.complete) { beep('win'); confetti(60); return dailyMine(true); }
+      const left = DAILY_TOTAL - r.played;
+      Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results">
+        <h2>✅ Board ${dup.number} is finished and saved!</h2>
+        <p class="line">${left} board${left === 1 ? '' : 's'} to go. Your results are a surprise until you finish all ${DAILY_TOTAL}.</p>
+        <div class="row" style="justify-content:center"><button class="btn green" id="dl-next">▶ Next board</button><button class="btn ghost" id="dl-home">📅 Daily home</button></div></div></div>`);
+      wireDaily(dailyHome); beep('good');
+    } catch (e) {
+      if (e.offline) ls.set('bq.dupPending', ls.get('bq.dupPending', []).concat([payload]));
+      Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><h2>Board ${dup.number}</h2>
+        ${dupError(e)}${e.offline ? '<p>Your board is <b>saved on this device</b> and will be sent the next time you open the challenge.</p>' : ''}
+        <div class="row"><button class="btn green" id="dl-home">📅 Daily home</button></div></div></div>`); wireDaily(dailyHome);
+    }
+  }
+  async function dailyMine(justFinished) {
+    const user = dailyUser(); if (!user) return dailyHome();
+    Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      await flushPending();
+      const d = await api('/api/player/' + encodeURIComponent(user) + '?game=daily');
+      if (!d.complete) return dailyHome();
+      let rank = '';
+      try {
+        const lb = await api('/api/leaderboard?game=daily&user=' + encodeURIComponent(user)), i = lb.players.findIndex((x) => x.user.toLowerCase() === user.toLowerCase());
+        if (i >= 0 && lb.players.length > 1) rank = ` · <b>${ordinal(i + 1)}</b> of ${lb.players.length} finishers today`;
+      } catch (e) { /* the rank is a nice extra only */ }
+      const s = d.summary;
+      Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel">
+        <h2>${justFinished ? '🎉 You finished today’s challenge!' : '📋 ' + esc(d.user)}</h2>
+        ${s.pct === null ? '<div class="callout">You are the <b>first</b> to finish today! Come back later to see how you compare.</div>'
+          : `<div class="dup-big">${s.pct}%</div><div class="line">Matchpoints: <b>${s.mp}</b> of ${s.top}${rank}</div>`}
+        <p class="muted" style="margin:6px 0">Tap a board to see everyone’s results and all four hands. Your percentages keep changing as more players finish. New boards at midnight!</p>
+        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
+          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>
+        ${dailyButtons('mine')}
+      </div></div>`);
+      wireDaily(dailyHome);
+      document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(user)}&game=daily`), { back: () => dailyMine(), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+      }));
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+  async function dailyLeaders(season) {
+    const user = dailyUser();
+    Q.render(`<div class="wrap">${dailyHead('Standings')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      const d = await api('/api/leaderboard?game=daily' + (season ? '&season=' + season : '') + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
+      const fin = !!d.closed, nm = (x) => (Number.isInteger(x) ? x : (Math.round(x * 10) / 10));
+      Q.render(`<div class="wrap">${dailyHead(fin ? 'Final standings' : 'Standings')}<div class="panel">
+        <h2>${fin ? '🏆 Final standings' : '🏅 Today’s standings so far'}</h2>
+        <p class="muted" style="margin:2px 0"><b>${dailyDate(d.season)}</b></p>
+        <p class="muted" style="margin:4px 0">${fin ? 'Players who finished all ' + DAILY_TOTAL + ' boards.' : 'Players who have finished all ' + DAILY_TOTAL + ' boards so far — it keeps changing until midnight.'}
+          <b>Avg %</b> is the average of a player’s board percentages; <b>Matchpoints</b> are the points won out of the points possible.</p>
+        ${d.players.length ? `<div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Matchpoints</th></tr>
+          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.avgPct === null ? '—' : p.avgPct + '%'}</td><td>${nm(p.mp)} of ${p.top}</td></tr>`).join('')}</table></div>` : '<p>Nobody has finished yet.</p>'}
+        ${d.boardList && d.boardList.length ? `<div class="q-kicker" style="margin-top:14px">🃏 See each board — the four hands and everyone’s results</div>
+          <div class="row" id="dl-boards" style="gap:8px">${d.boardList.map((b) => `<button class="btn ghost small" data-id="${b.id}">Board ${b.number}</button>`).join('')}</div>` : ''}
+        ${dailyButtons(fin ? '' : 'leaders')}
+      </div></div>`);
+      wireDaily(dailyHome);
+      document.querySelectorAll('#dl-boards button').forEach((bt) => (bt.onclick = async () => {
+        try { showBoard(await api(`/api/board/${bt.dataset.id}?game=daily` + (user ? '&user=' + encodeURIComponent(user) : '')), { back: () => dailyLeaders(season), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+      }));
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+
+  window.BQ_MINI = { start, plus: startPlus, duplicate: dupHome, xmas: xmasHome, daily: dailyHome, hasDuplicate: !!SERVER };
 })();
 
 </script>
