@@ -137,6 +137,14 @@ input[type=text] {
 .grade-D { background: #e0702a; } .grade-E { background: #9aa3b2; }
 .stars { color: var(--gold); font-size: .95rem; letter-spacing: 1px; white-space: nowrap; }
 .stars .off { color: #d5d9de; }
+.lt-pct { font-weight: 800; font-size: .85rem; margin-top: 2px; }
+.lt-done { color: #1f7a45; font-weight: 700; font-size: .85rem; margin-top: 3px; }
+.lt-new { color: var(--muted); font-size: .8rem; font-style: italic; margin-top: 3px; }
+.lesson-tile.done { border-color: #bfe6cc; }
+.lesson-tile.next { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246, 185, 59, .45); }
+.map-progress { font-weight: 700; margin-top: 6px; }
+.free-play.daily-tile { background: linear-gradient(90deg, #e4efff, #e4f6e4); border-color: #2b8ad6; }
+.free-play.daily-tile .go { color: #1d6fb3; }
 .soon { opacity: .6; }
 .soon .tt::after { content: " · coming soon"; font-weight: 600; color: var(--muted); font-size: .85rem; }
 .section-title { color: #fff; font-weight: 800; font-size: 1.2rem; margin: 22px 0 10px; }
@@ -6142,6 +6150,8 @@ BQ_LESSONS.basics = {
     syncProgress();
     const filter = mapFilter();
     const KIND = { bid: 'Bidding', play: 'Card Play', defense: 'Defense', review: 'Review', boss: 'Final Boss' };
+    const playable = COURSE.filter((c) => LESSONS[c.id]), isDone = (c) => !!(p.results && p.results[c.id] && p.results[c.id].best);
+    const doneN = playable.filter(isDone).length, nextC = playable.find((c) => !isDone(c)), nextId = nextC ? nextC.id : '';
     const tiles = COURSE.map((c, idx) => {
       if (filter !== 'all' && c.kind !== filter) return '';                    // Basics and the Final Bosses show under "All lessons" only
       const L = LESSONS[c.id];
@@ -6149,14 +6159,15 @@ BQ_LESSONS.basics = {
       const label = isBoss ? 'Final Boss' : `Lesson ${idx} · ${KIND[c.kind] || ''}`;
       const r = p.results && p.results[c.id];
       const best = r && r.best;
-      const gr = best ? `<span class="grade-badge ${gradeCls(best.grade)}">${best.grade}</span><div>${starsHTML(best.stars)}</div>${best.challenge ? '<div title="Challenge solved">🏆</div>' : ''}` : '';
-      return (c.section && filter === 'all' ? `<div class="section-title" style="grid-column:1/-1">${fmt(c.section)}</div>` : '') + `<button class="lesson-tile k-${c.kind} ${isDef ? 'defense' : ''} ${isBoss ? 'boss' : ''} ${L ? '' : 'soon'}" data-id="${c.id}" ${L ? '' : 'disabled'}>
+      const gr = best ? `<span class="grade-badge ${gradeCls(best.grade)}">${best.grade}</span><div>${starsHTML(best.stars)}</div>${best.pct != null ? `<div class="lt-pct">${best.pct}%</div>` : ''}${best.challenge ? '<div title="Challenge solved">🏆</div>' : ''}` : '';
+      return (c.section && filter === 'all' ? `<div class="section-title" style="grid-column:1/-1">${fmt(c.section)}</div>` : '') + `<button class="lesson-tile ${best ? 'done' : ''} ${c.id === nextId ? 'next' : ''} k-${c.kind} ${isDef ? 'defense' : ''} ${isBoss ? 'boss' : ''} ${L ? '' : 'soon'}" data-id="${c.id}" ${L ? '' : 'disabled'}>
         <div class="ic">${c.icon}</div>
-        <div class="tx"><div class="num">${label}</div><div class="tt">${fmt(c.title)}</div><div class="bl">${fmt(c.blurb)}</div></div>
+        <div class="tx"><div class="num">${label}</div><div class="tt">${fmt(c.title)}</div><div class="bl">${fmt(c.blurb)}</div>${best ? `<div class="lt-done">✓ Done · best ${best.pct != null ? best.pct + '%' : best.grade}${r.attempts > 1 ? ` · played ${r.attempts}×` : ''}${best.pct != null && best.pct < 90 ? ' · try for more stars!' : ''}</div>` : L ? `<div class="lt-new">${c.id === nextId ? '👉 Next up — not played yet' : 'Not played yet'}</div>` : ''}</div>
         <div class="gr">${gr}</div></button>`;
     }).join('');
     render(`<div class="wrap">
-      <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p></div>
+      <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p><p class="map-progress">✅ <b>${doneN} of ${playable.length}</b> lessons done${nextC ? ` · 👉 Next up: <b>${fmt(nextC.title)}</b>` : ' — you did them all! 🎉'}</p></div>
+      ${window.BQ_MINI && window.BQ_MINI.hasDuplicate && window.BQ_MINI.daily ? '<button class="free-play daily-tile" id="daily-play"><span class="ic">📅</span><span><b>Daily 4-Board Challenge</b><br><span class="bl">4 new boards every day, the same for everyone — new ones at midnight!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play xmas-tile" id="xmas-play"><span class="ic">🎄</span><span><b>Pre-Christmas Mini-Bridge Challenge</b><br><span class="bl">8 boards, the same for everyone — you declare, and results are matchpointed. Open until Christmas morning!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play dup-tile" id="dup-play"><span class="ic">🏆</span><span><b>Duplicate MiniBridge</b><br><span class="bl">Play the same deals as everyone else and see how you compare!</span></span><span class="go">Play ▶</span></button>' : ''}
       <button class="free-play home-tile" id="home-score"><span class="ic">🏠</span><span><b>Score a game at home</b><br><span class="bl">Rubber bridge or Chicago — keeps score for your 4-person game and tracks dealer &amp; vulnerability.</span></span><span class="go">Open ▶</span></button>
@@ -6169,6 +6180,8 @@ BQ_LESSONS.basics = {
     document.getElementById('free-play').onclick = () => window.BQ_MINI && window.BQ_MINI.start();
     const xmasTile = document.getElementById('xmas-play');
     if (xmasTile) xmasTile.onclick = () => window.BQ_MINI.xmas();
+    const dailyTile = document.getElementById('daily-play');
+    if (dailyTile) dailyTile.onclick = () => window.BQ_MINI.daily();
     const dupTile = document.getElementById('dup-play');
     if (dupTile) dupTile.onclick = () => window.BQ_MINI.duplicate();
   }
@@ -6943,6 +6956,7 @@ BQ_LESSONS.basics = {
     setBusy: (v) => { inLesson = v; } };
   // boot after every script (including Free Play) has loaded
   window.addEventListener('DOMContentLoaded', () => {
+    if (location.hash === '#daily' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
     if (location.hash === '#challenge' && window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.xmas) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.xmas(); return; }
     if (store.player()) showMap(); else showHome();
   });
@@ -6990,7 +7004,7 @@ BQ_LESSONS.basics = {
     const ss = S.session, dup = G && G.dup;
     return `<div class="lesson-head">
       <button class="chip-btn" id="mb-quit" title="${dup ? 'Leave this board' : 'Back to the map'}">✕</button>
-      <div class="title">${dup ? (dup.game === 'xmas' ? `🎄 <span class="lbl-long">Challenge · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
+      <div class="title">${dup ? (dup.game === 'daily' ? `📅 <span class="lbl-long">Daily · </span>Board ${dup.number} of ${dup.total}` : dup.game === 'xmas' ? `🎄 <span class="lbl-long">Challenge · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
       <div class="head-gap" style="flex:1"></div>
       ${dup ? `<div class="score-pill" title="Your username">👤 ${esc(dup.user)}</div>` : `<div class="score-pill" title="Points this session">You ${ss.us} · Them ${ss.them}</div>`}
       ${extra || ''}
@@ -6999,7 +7013,7 @@ BQ_LESSONS.basics = {
   function wireQuit() {
     document.getElementById('mb-quit').onclick = () => {
       const dup = G && G.dup;
-      const leave = () => { Q.setBusy(false); if (dup) (dup.game === 'xmas' ? xmasHome() : dupHome()); else Q.showMap(); };
+      const leave = () => { Q.setBusy(false); if (dup) (dup.game === 'daily' ? dailyHome() : dup.game === 'xmas' ? xmasHome() : dupHome()); else Q.showMap(); };
       if (G && G.st && G.st.history.length < 13) Q.askConfirm(dup ? 'Leave this board? You will get the same board again next time.' : 'Leave this hand?', 'Leave', leave);
       else if (dup && !G.done) Q.askConfirm('Leave this board? You will get the same board again next time.', 'Leave', leave);
       else leave();
@@ -7032,7 +7046,7 @@ BQ_LESSONS.basics = {
     const weDeclare = G.side === 'NS';
     Q.render(`<div class="wrap">${header()}
       <div class="panel">
-        <h2>${dup ? (dup.game === 'xmas' ? `🎄 Challenge board ${dup.number} of ${dup.total} — everyone plays these same cards` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
+        <h2>${dup ? (dup.game === 'daily' ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : dup.game === 'xmas' ? `🎄 Challenge board ${dup.number} of ${dup.total} — everyone plays these same cards` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
         ${dup ? '<p>Count your own HCP. Online, the other players’ points are kept <b>private</b>.</p>' : '<p>Everyone counts their HCP and says it out loud, starting with the dealer:</p>'}
         ${dup ? '' : `<div class="row" style="gap:10px;margin-bottom:10px">${order.map((x) => `<div class="call ${x === 'S' ? 'you' : ''}" style="padding:8px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)"><div class="who">${SEATNAME[x]}${x === 'S' ? ' (you)' : x === 'N' ? ' (partner)' : ''}</div><div class="b">${m.hcp[x]} HCP</div></div>`).join('')}</div>`}
         <div class="callout ${weDeclare ? 'c-green' : 'blue'}">${dup ? '' : `North-South have <b>${ns}</b> · East-West have <b>${ew}</b>.<br>`}
@@ -7040,7 +7054,7 @@ BQ_LESSONS.basics = {
             : `East-West have more, so they declare: <b>${SEATNAME[m.declarer]}</b> is declarer. You and partner (North) are the <b>defenders</b> — try to set them!`}</div>
         <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
         <div class="next-row" style="justify-content:space-between">
-          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'xmas' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
+          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'xmas' || dup.game === 'daily' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
           <button class="btn green" id="mb-go">${weDeclare ? 'See dummy & choose the contract ▶' : 'Start the play ▶'}</button>
         </div>
       </div></div>`);
@@ -7100,7 +7114,7 @@ BQ_LESSONS.basics = {
     G.contract = contract;
     // Free Play and the Christmas challenge use the smarter defenders (everyone's HCP is announced at the table).  The ordinary
     // Duplicate game keeps the original defenders so results already on the server stay comparable.
-    const smartDef = !G.dup || G.dup.game === 'xmas';
+    const smartDef = !G.dup || G.dup.game === 'xmas' || G.dup.game === 'daily';
     G.st = P.newPlay(G.hands, contract, G.m.declarer, smartDef ? (G.dup ? { smart: true, mini: true } : { smart: true, signals: G.side === 'EW', hcp: G.m.hcp }) : null);
     G.lastTrick = null;
     Q.setBusy(true);
@@ -7194,7 +7208,7 @@ BQ_LESSONS.basics = {
   /* ---------------- result ---------------- */
   function finish() {
     Q.setBusy(false);
-    if (G.dup) return G.dup.game === 'xmas' ? xmasFinish() : dupFinish();
+    if (G.dup) return G.dup.game === 'daily' ? dailyFinish() : G.dup.game === 'xmas' ? xmasFinish() : dupFinish();
     const st = G.st, m = G.m, c = G.contract;
     const tricks = st.tricks[G.side];
     const sc = P.miniScore(c, tricks);
@@ -7356,7 +7370,7 @@ BQ_LESSONS.basics = {
     const b = view.board, n = view.results.length;
     const y = view.you || { contract: (view.results[0] || {}).contract || '1N', pub: true };
     const handsStr = Object.fromEntries(P.SEATS.map((s) => [s, P.handString(P.sortHand(b.hands[s]))]));
-    Q.render(`<div class="wrap">${opts.xmas ? xmasHead('Board ' + b.number) : dupHead('Board ' + b.number)}
+    Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : opts.xmas ? xmasHead('Board ' + b.number) : dupHead('Board ' + b.number)}
       <div class="panel results">
         <h2>${y.pub ? `Board ${b.number} — everyone’s results` : (opts.headline || `Board ${b.number}: ${bidHTML(y.contract)} ${resultWord(y.contract, y.tricks)}`)}</h2>
         ${y.pub ? '<div class="line muted">Ranked by score. Every player was declarer (South).</div>' : `<div class="line">Your score: <b>${y.score}</b></div>`}
@@ -7366,11 +7380,11 @@ BQ_LESSONS.basics = {
           : `<div class="dup-big">${y.pct}%</div><div class="line"><b>${ordinal(y.rank)}</b> of ${n} players on this board</div>`}
         ${resultsTable(view.results)}
         ${view.summary && view.summary.pct !== null ? `<div class="line" style="margin-top:10px">Your running total: <b>${view.summary.pct}%</b> over ${view.summary.compared} board${view.summary.compared > 1 ? 's' : ''}</div>` : ''}
-        ${opts.xmas ? xmasButtons() : dupButtons()}
+        ${opts.daily ? dailyButtons() : opts.xmas ? xmasButtons() : dupButtons()}
         <div class="q-kicker" style="margin-top:14px">👀 All four hands</div>
         <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: 'S' })}</div>
       </div></div>`);
-    if (opts.xmas) wireXmas(opts.back); else wireDup(opts.back);
+    if (opts.daily) wireDaily(opts.back); else if (opts.xmas) wireXmas(opts.back); else wireDup(opts.back);
   }
   async function dupMine() {
     const user = needUser(); if (!user) return;
@@ -7588,7 +7602,169 @@ BQ_LESSONS.basics = {
     } catch (e) { xmasHome(dupError(e)); }
   }
 
-  window.BQ_MINI = { start, duplicate: dupHome, xmas: xmasHome, hasDuplicate: !!SERVER };
+  /* =====================================================================================================
+     DAILY 4-BOARD CHALLENGE — 4 boards, the same for everyone, new boards every night at midnight (Eastern).
+     Same rules as the Pre-Christmas Challenge: you declare, robots defend, no hints, and no scores are shown until
+     you have finished all 4.  Once the day is over, that day's standings are public ("Yesterday's standings").
+     ===================================================================================================== */
+  const DAILY_TOTAL = 4;
+  const dailyKey = () => { const p = player(); return p ? p.id : '_'; };
+  const dailyUser = () => { const m = ls.get('bq.dailyUsers', {}), u = m && m[dailyKey()]; return typeof u === 'string' && USER_RE.test(u) ? u : ''; };
+  const setDailyUser = (u) => { const m = ls.get('bq.dailyUsers', {}) || {}; m[dailyKey()] = u; ls.set('bq.dailyUsers', m); };
+  const dailyHead = (title) => `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">📅 ${title}</div></div>`;
+  const dailyButtons = (skip) => `<div class="row dup-btns">
+      ${skip === 'home' ? '' : '<button class="btn green" id="dl-home">📅 Daily home</button>'}
+      ${skip === 'mine' ? '' : '<button class="btn ghost" id="dl-mine">📋 My results</button>'}
+      ${skip === 'leaders' ? '' : '<button class="btn ghost" id="dl-leaders">🏅 Today’s standings</button>'}
+    </div>`;
+  function wireDaily(back) {
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('dup-back', back || Q.showMap); on('dl-next', dailyNext); on('dl-home', () => dailyHome()); on('dl-mine', () => dailyMine()); on('dl-leaders', () => dailyLeaders());
+  }
+  const dailyIn = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return 'at midnight'; const h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3); return 'in ' + (h ? h + ' hr ' : '') + m + ' min'; };
+  const dailyDate = (id) => { const s = String(id), d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12)); return d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }); };
+  async function dailyHome(note, editName) {
+    Q.setBusy(false); G = null;
+    let stat = null; try { stat = await api('/api/daily/status'); } catch (e) { /* offline: the server will say so when you try to play */ }
+    const p = player(), saved = dailyUser(), asking = !saved || editName;
+    const guess = saved || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || dupUser() || ls.get('bq.xmasUser', '');
+    const who = stat && stat.entrants && stat.entrants.length
+      ? `<p style="margin:6px 0"><b>${stat.total}</b> player${stat.total === 1 ? '' : 's'} today · <b>${stat.completed}</b> finished all ${stat.boards}</p>
+         <div class="row" style="gap:8px">${stat.entrants.map((e) => `<span style="background:${e.finished >= stat.boards ? '#e3f7ea' : '#fff'};border:2px solid ${e.finished >= stat.boards ? '#1f9d55' : 'var(--line)'};border-radius:999px;padding:5px 12px;font-weight:700${e.user.toLowerCase() === saved.toLowerCase() ? ';box-shadow:0 0 0 3px #f6b93b' : ''}">${e.finished >= stat.boards ? '✅ ' : ''}${esc(e.user)} <span class="muted" style="font-weight:600">${e.finished}/${stat.boards}</span></span>`).join('')}</div>`
+      : '<p class="muted">Nobody has played today yet — be the first!</p>';
+    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}
+      <div class="panel">
+        <h2>📅 Daily 4-Board Challenge</h2>
+        <p><b>4 boards</b> — the <b>same 4 deals</b> for every player today. You are always the declarer, and the robots defend. Your score on each board is compared with everyone else’s, matchpoint style.</p>
+        <p><b>The results are a surprise:</b> no scores or rankings are shown until you finish all 4 boards.</p>
+        <div class="callout c-green">🌙 ${stat ? `<b>${dailyDate(stat.day)}.</b> New boards <b>${dailyIn(stat.resetsAt)}</b> — at midnight Eastern.` : 'New boards every night at midnight Eastern.'} Come back every day!</div>
+        <div class="q-kicker">👥 Who has played today</div>${who}
+        <div class="callout">🚫🦉 <b>No hints</b> in the challenge.</div>
+        ${asking ? `<p style="margin:12px 0 4px"><b>Pick a username</b> <span class="muted">— letters and numbers only. Use the <b>same one every time</b> so we can find your boards!</span></p>
+          <input type="text" id="dl-user" maxlength="20" value="${esc(guess)}" placeholder="Username" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+          <div id="dl-msg">${note || ''}</div>
+          <div class="row"><button class="btn green" id="dl-go">Continue ▶</button></div>`
+        : `<p style="margin:12px 0 4px">Playing as <b>${esc(saved)}</b> <button class="btn small ghost" id="dl-change">Not you? Change name</button></p>
+          <div id="dl-msg">${note || ''}</div><div id="dl-status" class="muted">Checking your progress…</div>`}
+        ${stat && stat.yesterday ? '<div class="row" style="margin-top:12px"><button class="btn ghost" id="dl-yday">🏆 Yesterday’s final standings</button></div>' : ''}
+      </div></div>`);
+    wireDaily(Q.showMap);
+    const yd = document.getElementById('dl-yday'); if (yd) yd.onclick = () => dailyLeaders(stat.yesterday);
+    if (asking) {
+      const inp = document.getElementById('dl-user');
+      const go = () => {
+        const u = inp.value.trim();
+        if (!USER_RE.test(u)) { document.getElementById('dl-msg').innerHTML = '<div class="callout c-red">Type a username first: 1 to 20 letters and numbers, no spaces.</div>'; inp.focus(); return; }
+        setDailyUser(u); dailyHome();
+      };
+      document.getElementById('dl-go').onclick = go;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      return;
+    }
+    document.getElementById('dl-change').onclick = () => dailyHome(note, true);
+    try {
+      await flushPending();
+      const d = await api('/api/player/' + encodeURIComponent(saved) + '?game=daily');
+      const el = document.getElementById('dl-status'); if (!el) return;
+      if (d.complete) {
+        el.innerHTML = `<div class="callout c-green">🎉 You finished today’s ${DAILY_TOTAL} boards! Come back after midnight for new ones.</div>${dailyButtons('home')}`;
+      } else {
+        const n = d.played || 0;
+        el.innerHTML = `<div style="margin:8px 0"><b>Boards finished today: ${n} of ${DAILY_TOTAL}</b></div>
+          <div style="background:#e8e2d0;border-radius:999px;height:14px;overflow:hidden"><div style="width:${Math.round((n / DAILY_TOTAL) * 100)}%;height:100%;background:var(--good)"></div></div>
+          <div class="row"><button class="btn green" id="dl-next">${n ? `▶ Continue with board ${n + 1}` : '▶ Start board 1'}</button></div>`;
+        wireDaily(Q.showMap);
+      }
+    } catch (e) { const el = document.getElementById('dl-status'); if (el) el.innerHTML = dupError(e) + '<div class="row"><button class="btn" id="dl-home">Try again</button></div>'; wireDaily(Q.showMap); }
+  }
+  async function dailyNext() {
+    const user = dailyUser(); if (!user) return dailyHome();
+    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}<div class="panel"><p class="big">🃏 Dealing your next board…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      await flushPending();
+      const d = await api('/api/next', { user, game: 'daily' });
+      if (d.done) return dailyHome();
+      const hands = {}; P.SEATS.forEach((s) => (hands[s] = P.sortHand(d.board.hands[s])));
+      const m = P.miniSetup(hands, 'S');
+      if (m.redeal || m.side !== 'NS') throw new Error('This board is not set up for MiniBridge. Please tell your teacher (daily board ' + d.board.number + ').');
+      G = { hands, m, side: 'NS', contract: null, st: null, hint: null, dup: { game: 'daily', id: d.board.id, number: d.board.number, user, total: d.total || DAILY_TOTAL } };
+      showAnnounce();
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+  async function dailyFinish() {
+    const st = G.st, c = G.contract, dup = G.dup, tricks = st.tricks.NS;
+    G.done = true;
+    const payload = { user: dup.user, boardId: dup.id, contract: c.level + c.strain, tricks };
+    Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><p class="big">📨 Saving your board…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      const r = await api('/api/result', payload);
+      if (r.complete) { beep('win'); confetti(60); return dailyMine(true); }
+      const left = DAILY_TOTAL - r.played;
+      Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results">
+        <h2>✅ Board ${dup.number} is finished and saved!</h2>
+        <p class="line">${left} board${left === 1 ? '' : 's'} to go. Your results are a surprise until you finish all ${DAILY_TOTAL}.</p>
+        <div class="row" style="justify-content:center"><button class="btn green" id="dl-next">▶ Next board</button><button class="btn ghost" id="dl-home">📅 Daily home</button></div></div></div>`);
+      wireDaily(dailyHome); beep('good');
+    } catch (e) {
+      if (e.offline) ls.set('bq.dupPending', ls.get('bq.dupPending', []).concat([payload]));
+      Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><h2>Board ${dup.number}</h2>
+        ${dupError(e)}${e.offline ? '<p>Your board is <b>saved on this device</b> and will be sent the next time you open the challenge.</p>' : ''}
+        <div class="row"><button class="btn green" id="dl-home">📅 Daily home</button></div></div></div>`); wireDaily(dailyHome);
+    }
+  }
+  async function dailyMine(justFinished) {
+    const user = dailyUser(); if (!user) return dailyHome();
+    Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      await flushPending();
+      const d = await api('/api/player/' + encodeURIComponent(user) + '?game=daily');
+      if (!d.complete) return dailyHome();
+      let rank = '';
+      try {
+        const lb = await api('/api/leaderboard?game=daily&user=' + encodeURIComponent(user)), i = lb.players.findIndex((x) => x.user.toLowerCase() === user.toLowerCase());
+        if (i >= 0 && lb.players.length > 1) rank = ` · <b>${ordinal(i + 1)}</b> of ${lb.players.length} finishers today`;
+      } catch (e) { /* the rank is a nice extra only */ }
+      const s = d.summary;
+      Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel">
+        <h2>${justFinished ? '🎉 You finished today’s challenge!' : '📋 ' + esc(d.user)}</h2>
+        ${s.pct === null ? '<div class="callout">You are the <b>first</b> to finish today! Come back later to see how you compare.</div>'
+          : `<div class="dup-big">${s.pct}%</div><div class="line">Matchpoints: <b>${s.mp}</b> of ${s.top}${rank}</div>`}
+        <p class="muted" style="margin:6px 0">Tap a board to see everyone’s results and all four hands. Your percentages keep changing as more players finish. New boards at midnight!</p>
+        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
+          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>
+        ${dailyButtons('mine')}
+      </div></div>`);
+      wireDaily(dailyHome);
+      document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(user)}&game=daily`), { back: () => dailyMine(), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+      }));
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+  async function dailyLeaders(season) {
+    const user = dailyUser();
+    Q.render(`<div class="wrap">${dailyHead('Standings')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
+    try {
+      const d = await api('/api/leaderboard?game=daily' + (season ? '&season=' + season : '') + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
+      const fin = !!d.closed, nm = (x) => (Number.isInteger(x) ? x : (Math.round(x * 10) / 10));
+      Q.render(`<div class="wrap">${dailyHead(fin ? 'Final standings' : 'Standings')}<div class="panel">
+        <h2>${fin ? '🏆 Final standings' : '🏅 Today’s standings so far'}</h2>
+        <p class="muted" style="margin:2px 0"><b>${dailyDate(d.season)}</b></p>
+        <p class="muted" style="margin:4px 0">${fin ? 'Players who finished all ' + DAILY_TOTAL + ' boards.' : 'Players who have finished all ' + DAILY_TOTAL + ' boards so far — it keeps changing until midnight.'}
+          <b>Avg %</b> is the average of a player’s board percentages; <b>Matchpoints</b> are the points won out of the points possible.</p>
+        ${d.players.length ? `<div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Matchpoints</th></tr>
+          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.avgPct === null ? '—' : p.avgPct + '%'}</td><td>${nm(p.mp)} of ${p.top}</td></tr>`).join('')}</table></div>` : '<p>Nobody has finished yet.</p>'}
+        ${d.boardList && d.boardList.length ? `<div class="q-kicker" style="margin-top:14px">🃏 See each board — the four hands and everyone’s results</div>
+          <div class="row" id="dl-boards" style="gap:8px">${d.boardList.map((b) => `<button class="btn ghost small" data-id="${b.id}">Board ${b.number}</button>`).join('')}</div>` : ''}
+        ${dailyButtons(fin ? '' : 'leaders')}
+      </div></div>`);
+      wireDaily(dailyHome);
+      document.querySelectorAll('#dl-boards button').forEach((bt) => (bt.onclick = async () => {
+        try { showBoard(await api(`/api/board/${bt.dataset.id}?game=daily` + (user ? '&user=' + encodeURIComponent(user) : '')), { back: () => dailyLeaders(season), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+      }));
+    } catch (e) { dailyHome(dupError(e)); }
+  }
+
+  window.BQ_MINI = { start, duplicate: dupHome, xmas: xmasHome, daily: dailyHome, hasDuplicate: !!SERVER };
 })();
 
 </script>
