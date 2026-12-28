@@ -299,6 +299,12 @@ table.scores { border-collapse: collapse; width: 100%; font-size: .95rem; }
 table.scores th, table.scores td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: center; }
 table.scores th { background: #f1efe6; font-size: .8rem; text-transform: uppercase; }
 table.scores td.nm { text-align: left; font-weight: 800; white-space: nowrap; }
+/* Grown-ups grids: the lesson titles stay at the top and the player name stays at the left while the rest scrolls */
+.scroll-grid { overflow: auto; max-height: 75vh; position: relative; border: 1px solid var(--line); border-radius: 10px; -webkit-overflow-scrolling: touch; }
+.scroll-grid table.scores { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+.scroll-grid table.scores tr:first-child th { position: sticky; top: 0; z-index: 2; background: #f1efe6; box-shadow: 0 1px 0 var(--line); }
+.scroll-grid table.scores tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--paper); box-shadow: 1px 0 0 var(--line); max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+.scroll-grid table.scores tr:first-child > th:first-child { z-index: 3; background: #f1efe6; }
 .mini-grade { display: inline-block; min-width: 30px; padding: 2px 6px; border-radius: 8px; color: #fff; font-weight: 900; }
 
 /* confetti */
@@ -368,8 +374,6 @@ table.auction4 td { text-align: center; padding: 4px 8px; font-weight: 900; font
 /* duplicate MiniBridge */
 .free-play.dup-tile { background: linear-gradient(90deg, #efe6ff, #fff); border-color: #7c3aed; }
 .free-play.dup-tile .go { color: #6d28d9; }
-.free-play.xmas-tile { background: linear-gradient(90deg, #ffe4e4, #e4f6e4); border-color: #c0392b; }
-.free-play.xmas-tile .go { color: #b0261b; }
 .map-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
 .map-filter button { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.4); border-radius: 999px; padding: 7px 16px; font-weight: 800; }
 .map-filter button .n { opacity: .75; font-weight: 700; margin-left: 2px; }
@@ -949,8 +953,6 @@ button, .card { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   <noscript>Bridge Quest needs JavaScript turned on.</noscript>
   <!-- Duplicate MiniBridge: the address of the results server.  Leave it empty ('') to hide the Duplicate tile. -->
   <script>window.BQ_SERVER = 'https://bridgequest-server-production.up.railway.app';</script>
-  <!-- Pre-Christmas Challenge tile: set to false to hide it. Needs the server with the xmas game. -->
-  <script>window.BQ_XMAS_ON = true;</script>
   <script>
 /* Bridge Quest - core bridge helpers and the camp's bidding rules.
    Hands are written "spades.hearts.diamonds.clubs" with T for 10 and - for a void,
@@ -6168,7 +6170,6 @@ BQ_LESSONS.basics = {
     render(`<div class="wrap">
       <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p><p class="map-progress">✅ <b>${doneN} of ${playable.length}</b> lessons done${nextC ? ` · 👉 Next up: <b>${fmt(nextC.title)}</b>` : ' — you did them all! 🎉'}</p></div>
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate && window.BQ_MINI.daily ? '<button class="free-play daily-tile" id="daily-play"><span class="ic">📅</span><span><b>Daily 4-Board Challenge</b><br><span class="bl">4 new boards every day, the same for everyone — new ones at midnight!</span></span><span class="go">Play ▶</span></button>' : ''}
-      ${window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play xmas-tile" id="xmas-play"><span class="ic">🎄</span><span><b>Pre-Christmas Mini-Bridge Challenge</b><br><span class="bl">8 boards, the same for everyone — you declare, and results are matchpointed. Open until Christmas morning!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play dup-tile" id="dup-play"><span class="ic">🏆</span><span><b>Duplicate MiniBridge</b><br><span class="bl">Play the same deals as everyone else and see how you compare!</span></span><span class="go">Play ▶</span></button>' : ''}
       <button class="free-play home-tile" id="home-score"><span class="ic">🏠</span><span><b>Score a game at home</b><br><span class="bl">Rubber bridge or Chicago — keeps score for your 4-person game and tracks dealer &amp; vulnerability.</span></span><span class="go">Open ▶</span></button>
       <div class="map-filter" role="group" aria-label="Show lessons">${FILTERS.map(([k, label]) => `<button data-f="${k}" class="${k === filter ? 'sel' : ''}">${label}${k === 'all' ? '' : ` <span class="n">${COURSE.filter((c) => c.kind === k).length}</span>`}</button>`).join('')}</div>
@@ -6178,8 +6179,6 @@ BQ_LESSONS.basics = {
     app.querySelectorAll('.map-filter button').forEach((b) => (b.onclick = () => { try { localStorage.setItem('bq.mapFilter', b.dataset.f); } catch (e) { /* not remembered */ } showMap('keep'); }));
     app.querySelectorAll('.lesson-tile[data-id]').forEach((b) => (b.onclick = () => startLesson(b.dataset.id)));
     document.getElementById('free-play').onclick = () => window.BQ_MINI && window.BQ_MINI.start();
-    const xmasTile = document.getElementById('xmas-play');
-    if (xmasTile) xmasTile.onclick = () => window.BQ_MINI.xmas();
     const dailyTile = document.getElementById('daily-play');
     if (dailyTile) dailyTile.onclick = () => window.BQ_MINI.daily();
     const dupTile = document.getElementById('dup-play');
@@ -6889,27 +6888,15 @@ BQ_LESSONS.basics = {
     render(`<div class="wrap"><div class="panel">
       <h2>👩‍🏫 Scoreboard</h2>
       <p class="muted">Best grade for each player on this ${TOUCH ? 'device (tap a grade for details)' : 'computer (hover for details)'}. 🏆 = solved the challenge problem. Scores are saved in this browser only.</p>
-      ${ps.length ? `<div style="overflow-x:auto"><table class="scores">${head('<th></th>')}${rows}</table></div>` : '<p>No players yet.</p>'}
+      ${ps.length ? `<div class="scroll-grid"><table class="scores">${head('<th></th>')}${rows}</table></div>` : '<p>No players yet.</p>'}
       <div class="row" style="margin-top:18px">
         <button class="btn" id="gu-csv">⬇️ Download scores (CSV)</button>
         <button class="btn ghost" id="gu-back">Back</button>
       </div>
       ${SERVER ? `<h2 style="margin-top:26px">🌍 Everyone — all devices</h2>
         <p class="muted">Every player who has finished a lesson on any phone or computer, most recent first. It updates each time someone finishes a lesson.</p>
-        <div id="gu-all"><p class="muted">Loading…</p></div>
-        <h2 style="margin-top:26px">🎄 Mini-Bridge Challenge — who has entered</h2>
-        <div id="gu-xmas"><p class="muted">Loading…</p></div>` : ''}
+        <div id="gu-all"><p class="muted">Loading…</p></div>` : ''}
       </div></div>`);
-    if (SERVER && window.fetch) {
-      fetch(SERVER + '/api/xmas/entrants').then((r) => r.json()).then((d) => {
-        const box = document.getElementById('gu-xmas'); if (!box) return;
-        if (!d.entrants || !d.entrants.length) { box.innerHTML = '<p>Nobody has entered yet.</p>'; return; }
-        const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-        box.innerHTML = `<p><b>${d.total}</b> entered · <b>${d.completed}</b> finished all ${d.boards} · ${d.closed ? 'closed' : 'open'}</p>
-          <div style="overflow-x:auto"><table class="scores"><tr><th>Player</th><th>Boards<br>finished</th><th>Started</th><th>Last<br>active</th></tr>
-          ${d.entrants.map((e) => `<tr><td class="nm">${esc(e.user)}</td><td><b>${e.finished}</b> / ${d.boards}${e.finished >= d.boards ? ' ✅' : ''}</td><td style="white-space:nowrap">${when(e.startedAt)}</td><td style="white-space:nowrap">${when(e.lastActive)}</td></tr>`).join('')}</table></div>`;
-      }).catch(() => { const box = document.getElementById('gu-xmas'); if (box) box.innerHTML = '<p class="muted">Not available right now.</p>'; });
-    }
     if (SERVER && window.fetch) {
       fetch(SERVER + '/api/progress').then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
         const box = document.getElementById('gu-all'); if (!box) return;
@@ -6918,7 +6905,7 @@ BQ_LESSONS.basics = {
         d.players = mergePlayers(d.players).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
         const done = (p) => built.filter((c) => p.results && p.results[c.id] && p.results[c.id].best).length;
         box.innerHTML = `<p><b>${d.players.length}</b> player${d.players.length > 1 ? 's' : ''}.</p>
-          <div style="overflow-x:auto"><table class="scores">${head('<th>🎲<br>hands</th>', '<th>Lessons<br>done</th><th>Last<br>active</th>')}
+          <div class="scroll-grid"><table class="scores">${head('<th>🎲<br>hands</th>', '<th>Lessons<br>done</th><th>Last<br>active</th>')}
           ${d.players.map((p) => `<tr><td class="nm">${esc(p.avatar || '')} ${esc(p.name)}</td><td style="white-space:nowrap"><b>${done(p)}</b> / ${built.length}</td><td style="white-space:nowrap">${new Date(p.updatedAt).toLocaleDateString()}</td>${cells(p)}<td>${(p.mini && p.mini.hands) || '—'}</td></tr>`).join('')}</table></div>`;
         wireTips();
       }).catch(() => { const box = document.getElementById('gu-all'); if (box) box.innerHTML = '<div class="callout c-red">Can’t reach the server right now. Check the internet connection and open this page again.</div>'; });
@@ -6957,7 +6944,7 @@ BQ_LESSONS.basics = {
   // boot after every script (including Free Play) has loaded
   window.addEventListener('DOMContentLoaded', () => {
     if (location.hash === '#daily' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
-    if (location.hash === '#challenge' && window.BQ_XMAS_ON && window.BQ_MINI && window.BQ_MINI.xmas) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.xmas(); return; }
+    if (location.hash === '#challenge' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
     if (store.player()) showMap(); else showHome();
   });
 })();
@@ -7004,7 +6991,7 @@ BQ_LESSONS.basics = {
     const ss = S.session, dup = G && G.dup;
     return `<div class="lesson-head">
       <button class="chip-btn" id="mb-quit" title="${dup ? 'Leave this board' : 'Back to the map'}">✕</button>
-      <div class="title">${dup ? (dup.game === 'daily' ? `📅 <span class="lbl-long">Daily · </span>Board ${dup.number} of ${dup.total}` : dup.game === 'xmas' ? `🎄 <span class="lbl-long">Challenge · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
+      <div class="title">${dup ? (dup.game === 'daily' ? `📅 <span class="lbl-long">Daily · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
       <div class="head-gap" style="flex:1"></div>
       ${dup ? `<div class="score-pill" title="Your username">👤 ${esc(dup.user)}</div>` : `<div class="score-pill" title="Points this session">You ${ss.us} · Them ${ss.them}</div>`}
       ${extra || ''}
@@ -7013,7 +7000,7 @@ BQ_LESSONS.basics = {
   function wireQuit() {
     document.getElementById('mb-quit').onclick = () => {
       const dup = G && G.dup;
-      const leave = () => { Q.setBusy(false); if (dup) (dup.game === 'daily' ? dailyHome() : dup.game === 'xmas' ? xmasHome() : dupHome()); else Q.showMap(); };
+      const leave = () => { Q.setBusy(false); if (dup) (dup.game === 'daily' ? dailyHome() : dupHome()); else Q.showMap(); };
       if (G && G.st && G.st.history.length < 13) Q.askConfirm(dup ? 'Leave this board? You will get the same board again next time.' : 'Leave this hand?', 'Leave', leave);
       else if (dup && !G.done) Q.askConfirm('Leave this board? You will get the same board again next time.', 'Leave', leave);
       else leave();
@@ -7046,7 +7033,7 @@ BQ_LESSONS.basics = {
     const weDeclare = G.side === 'NS';
     Q.render(`<div class="wrap">${header()}
       <div class="panel">
-        <h2>${dup ? (dup.game === 'daily' ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : dup.game === 'xmas' ? `🎄 Challenge board ${dup.number} of ${dup.total} — everyone plays these same cards` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
+        <h2>${dup ? (dup.game === 'daily' ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
         ${dup ? '<p>Count your own HCP. Online, the other players’ points are kept <b>private</b>.</p>' : '<p>Everyone counts their HCP and says it out loud, starting with the dealer:</p>'}
         ${dup ? '' : `<div class="row" style="gap:10px;margin-bottom:10px">${order.map((x) => `<div class="call ${x === 'S' ? 'you' : ''}" style="padding:8px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)"><div class="who">${SEATNAME[x]}${x === 'S' ? ' (you)' : x === 'N' ? ' (partner)' : ''}</div><div class="b">${m.hcp[x]} HCP</div></div>`).join('')}</div>`}
         <div class="callout ${weDeclare ? 'c-green' : 'blue'}">${dup ? '' : `North-South have <b>${ns}</b> · East-West have <b>${ew}</b>.<br>`}
@@ -7054,7 +7041,7 @@ BQ_LESSONS.basics = {
             : `East-West have more, so they declare: <b>${SEATNAME[m.declarer]}</b> is declarer. You and partner (North) are the <b>defenders</b> — try to set them!`}</div>
         <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
         <div class="next-row" style="justify-content:space-between">
-          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'xmas' || dup.game === 'daily' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
+          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'daily' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
           <button class="btn green" id="mb-go">${weDeclare ? 'See dummy & choose the contract ▶' : 'Start the play ▶'}</button>
         </div>
       </div></div>`);
@@ -7112,9 +7099,9 @@ BQ_LESSONS.basics = {
   /* ---------------- play ---------------- */
   function beginPlay(contract) {
     G.contract = contract;
-    // Free Play and the Christmas challenge use the smarter defenders (everyone's HCP is announced at the table).  The ordinary
+    // Free Play and the daily challenge use the smarter defenders (everyone's HCP is announced at the table).  The ordinary
     // Duplicate game keeps the original defenders so results already on the server stay comparable.
-    const smartDef = !G.dup || G.dup.game === 'xmas' || G.dup.game === 'daily';
+    const smartDef = !G.dup || G.dup.game === 'daily';
     G.st = P.newPlay(G.hands, contract, G.m.declarer, smartDef ? (G.dup ? { smart: true, mini: true } : { smart: true, signals: G.side === 'EW', hcp: G.m.hcp }) : null);
     G.lastTrick = null;
     Q.setBusy(true);
@@ -7208,7 +7195,7 @@ BQ_LESSONS.basics = {
   /* ---------------- result ---------------- */
   function finish() {
     Q.setBusy(false);
-    if (G.dup) return G.dup.game === 'daily' ? dailyFinish() : G.dup.game === 'xmas' ? xmasFinish() : dupFinish();
+    if (G.dup) return G.dup.game === 'daily' ? dailyFinish() : dupFinish();
     const st = G.st, m = G.m, c = G.contract;
     const tricks = st.tricks[G.side];
     const sc = P.miniScore(c, tricks);
@@ -7370,7 +7357,7 @@ BQ_LESSONS.basics = {
     const b = view.board, n = view.results.length;
     const y = view.you || { contract: (view.results[0] || {}).contract || '1N', pub: true };
     const handsStr = Object.fromEntries(P.SEATS.map((s) => [s, P.handString(P.sortHand(b.hands[s]))]));
-    Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : opts.xmas ? xmasHead('Board ' + b.number) : dupHead('Board ' + b.number)}
+    Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : dupHead('Board ' + b.number)}
       <div class="panel results">
         <h2>${y.pub ? `Board ${b.number} — everyone’s results` : (opts.headline || `Board ${b.number}: ${bidHTML(y.contract)} ${resultWord(y.contract, y.tricks)}`)}</h2>
         ${y.pub ? '<div class="line muted">Ranked by score. Every player was declarer (South).</div>' : `<div class="line">Your score: <b>${y.score}</b></div>`}
@@ -7380,11 +7367,11 @@ BQ_LESSONS.basics = {
           : `<div class="dup-big">${y.pct}%</div><div class="line"><b>${ordinal(y.rank)}</b> of ${n} players on this board</div>`}
         ${resultsTable(view.results)}
         ${view.summary && view.summary.pct !== null ? `<div class="line" style="margin-top:10px">Your running total: <b>${view.summary.pct}%</b> over ${view.summary.compared} board${view.summary.compared > 1 ? 's' : ''}</div>` : ''}
-        ${opts.daily ? dailyButtons() : opts.xmas ? xmasButtons() : dupButtons()}
+        ${opts.daily ? dailyButtons() : dupButtons()}
         <div class="q-kicker" style="margin-top:14px">👀 All four hands</div>
         <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: 'S' })}</div>
       </div></div>`);
-    if (opts.daily) wireDaily(opts.back); else if (opts.xmas) wireXmas(opts.back); else wireDup(opts.back);
+    if (opts.daily) wireDaily(opts.back); else wireDup(opts.back);
   }
   async function dupMine() {
     const user = needUser(); if (!user) return;
@@ -7426,185 +7413,8 @@ BQ_LESSONS.basics = {
   }
 
   /* =====================================================================================================
-     PRE-CHRISTMAS CHALLENGE — 8 boards, the same for everyone.  You are always declarer (robots defend), no hints.
-     Results are matchpointed against everyone who finishes, and NOTHING is shown (not even your own score) until
-     you have finished all 8.  You can stop and come back: you always get your next unfinished board.
-     ===================================================================================================== */
-  const XMAS_TOTAL = 8;
-  const xmasUser = () => { const u = ls.get('bq.xmasUser', ''); return USER_RE.test(u) ? u : ''; };
-  const xmasHead = (title) => `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">🎄 ${title}</div></div>`;
-  const xmasButtons = (skip) => `<div class="row dup-btns">
-      ${skip === 'home' ? '' : '<button class="btn green" id="xm-home">🎄 Challenge home</button>'}
-      ${skip === 'mine' ? '' : '<button class="btn ghost" id="xm-mine">📋 My results</button>'}
-      ${skip === 'leaders' ? '' : '<button class="btn ghost" id="xm-leaders">🏅 Leaderboard</button>'}
-    </div>`;
-  function wireXmas(back) {
-    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-    on('dup-back', back || Q.showMap); on('xm-next', xmasNext); on('xm-home', () => xmasHome()); on('xm-mine', () => xmasMine()); on('xm-leaders', xmasLeaders);
-  }
-  // "Friday, December 25, 12:01 AM Eastern"
-  const xmasWhen = (iso) => { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Eastern'; } catch (e) { return '12:01 AM on December 25'; } };
-  async function xmasHome(note, editName) {
-    Q.setBusy(false); G = null;
-    let stat = null; try { stat = await api('/api/xmas/status'); } catch (e) { /* offline: show the normal page; the server will say if it is closed */ }
-    if (stat && stat.closed) return xmasClosedHome(stat);
-    const closeLine = stat ? `It <b>closes on ${xmasWhen(stat.closesAt)}</b> — the final standings are posted right then.` : 'It closes at 12:01 AM Eastern on Christmas morning — the final standings are posted then.';
-    const p = player(), saved = xmasUser(), asking = !saved || editName;
-    const guess = saved || dupUser() || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
-    Q.render(`<div class="wrap">${xmasHead('Pre-Christmas Mini-Bridge Challenge')}
-      <div class="panel">
-        <h2>🎄 Pre-Christmas Mini-Bridge Challenge</h2>
-        <p><b>8 boards</b> — the <b>same 8 deals</b> for every player. You are always the declarer, and the robots defend. Your score on each board is compared with everyone else’s, matchpoint style.</p>
-        <p>Play them all at once or a few at a time — you can stop and come back. <b>The results are a surprise:</b> no scores or rankings are shown until you finish all 8 boards.</p>
-        <div class="callout c-green">🗓️ Open for one week. ${closeLine}</div>
-        <div class="q-kicker">👥 Who has entered</div><div id="xm-who"><p class="muted">Loading…</p></div>
-        <div class="callout">🚫🦉 <b>No hints</b> in the challenge.</div>
-        ${asking ? `<p style="margin:12px 0 4px"><b>Pick a username</b> <span class="muted">— letters and numbers only. Use the <b>same one every time</b> so we can find your boards!</span></p>
-          <input type="text" id="xm-user" maxlength="20" value="${esc(guess)}" placeholder="Username" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
-          <div id="xm-msg">${note || ''}</div>
-          <div class="row"><button class="btn green" id="xm-go">Continue ▶</button></div>`
-        : `<p style="margin:12px 0 4px">Playing as <b>${esc(saved)}</b> <button class="btn small ghost" id="xm-change">Not you? Change name</button></p>
-          <div id="xm-msg">${note || ''}</div><div id="xm-status" class="muted">Checking your progress…</div>`}
-      </div></div>`);
-    wireXmas(Q.showMap); loadEntrants('xm-who');
-    if (asking) {
-      const inp = document.getElementById('xm-user');
-      const go = () => {
-        const u = inp.value.trim();
-        if (!USER_RE.test(u)) { document.getElementById('xm-msg').innerHTML = '<div class="callout c-red">Type a username first: 1 to 20 letters and numbers, no spaces.</div>'; inp.focus(); return; }
-        ls.set('bq.xmasUser', u); xmasHome();
-      };
-      document.getElementById('xm-go').onclick = go;
-      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
-      return;
-    }
-    document.getElementById('xm-change').onclick = () => xmasHome(note, true);
-    try {
-      await flushPending();
-      const d = await api('/api/player/' + encodeURIComponent(saved) + '?game=xmas');
-      const el = document.getElementById('xm-status'); if (!el) return;
-      if (d.complete) {
-        el.innerHTML = `<div class="callout c-green">🎉 You finished all ${XMAS_TOTAL} boards!</div>${xmasButtons('home')}`;
-      } else {
-        const n = d.played || 0;
-        el.innerHTML = `<div style="margin:8px 0"><b>Boards finished: ${n} of ${XMAS_TOTAL}</b></div>
-          <div style="background:#e8e2d0;border-radius:999px;height:14px;overflow:hidden"><div style="width:${Math.round((n / XMAS_TOTAL) * 100)}%;height:100%;background:var(--good)"></div></div>
-          <div class="row"><button class="btn green" id="xm-next">${n ? `▶ Continue with board ${n + 1}` : '▶ Start board 1'}</button></div>`;
-        wireXmas(Q.showMap);
-      }
-    } catch (e) { const el = document.getElementById('xm-status'); if (el) el.innerHTML = dupError(e) + '<div class="row"><button class="btn" id="xm-home">Try again</button></div>'; wireXmas(Q.showMap); }
-  }
-  // who has entered: names and how many boards each has finished (no scores)
-  function xmasEntrantsHTML(d) {
-    if (!d || !d.entrants || !d.entrants.length) return '<p class="muted">Nobody has entered yet — be the first!</p>';
-    const me = xmasUser().toLowerCase();
-    return `<p style="margin:6px 0"><b>${d.total}</b> player${d.total === 1 ? '' : 's'} entered · <b>${d.completed}</b> finished all ${d.boards}</p>
-      <div class="row" style="gap:8px">${d.entrants.map((e) => `<span style="background:${e.finished >= d.boards ? '#e3f7ea' : '#fff'};border:2px solid ${e.finished >= d.boards ? '#1f9d55' : 'var(--line)'};border-radius:999px;padding:5px 12px;font-weight:700${e.user.toLowerCase() === me ? ';box-shadow:0 0 0 3px #f6b93b' : ''}">${e.finished >= d.boards ? '✅ ' : ''}${esc(e.user)} <span class="muted" style="font-weight:600">${e.finished}/${d.boards}</span></span>`).join('')}</div>`;
-  }
-  function loadEntrants(where) {
-    api('/api/xmas/entrants').then((d) => { const el = document.getElementById(where); if (el) el.innerHTML = xmasEntrantsHTML(d); }).catch(() => { const el = document.getElementById(where); if (el) el.innerHTML = ''; });
-  }
-  function xmasClosedHome(stat) {
-    const saved = xmasUser();
-    Q.render(`<div class="wrap">${xmasHead('Pre-Christmas Mini-Bridge Challenge')}
-      <div class="panel">
-        <h2>🎄 The challenge is closed — the results are in!</h2>
-        <p>The Pre-Christmas Mini-Bridge Challenge closed on ${xmasWhen(stat.closesAt)}. Thank you to everyone who played!</p>
-        <div class="row dup-btns"><button class="btn green" id="xm-leaders">🏆 Final standings</button>${saved ? '<button class="btn ghost" id="xm-mine">📋 My results</button>' : ''}</div>
-        <div class="q-kicker" style="margin-top:16px">👥 Who played</div><div id="xm-who"><p class="muted">Loading…</p></div>
-        <p class="muted" style="margin-top:14px">A new challenge is coming soon.</p>
-      </div></div>`);
-    wireXmas(Q.showMap); loadEntrants('xm-who');
-  }
-  async function xmasNext() {
-    const user = xmasUser(); if (!user) return xmasHome();
-    Q.render(`<div class="wrap">${xmasHead('Pre-Christmas Mini-Bridge Challenge')}<div class="panel"><p class="big">🃏 Dealing your next board…</p></div></div>`); wireXmas(xmasHome);
-    try {
-      await flushPending();
-      const d = await api('/api/next', { user, game: 'xmas' });
-      if (d.done || d.closed) return xmasHome();
-      const hands = {}; P.SEATS.forEach((s) => (hands[s] = P.sortHand(d.board.hands[s])));
-      const m = P.miniSetup(hands, 'S');
-      if (m.redeal || m.side !== 'NS') throw new Error('This board is not set up for MiniBridge. Please tell your teacher (challenge board ' + d.board.number + ').');
-      G = { hands, m, side: 'NS', contract: null, st: null, hint: null, dup: { game: 'xmas', id: d.board.id, number: d.board.number, user, total: d.total || XMAS_TOTAL } };
-      showAnnounce();
-    } catch (e) { xmasHome(dupError(e)); }
-  }
-  async function xmasFinish() {
-    const st = G.st, c = G.contract, dup = G.dup, tricks = st.tricks.NS;
-    G.done = true;
-    const payload = { user: dup.user, boardId: dup.id, contract: c.level + c.strain, tricks };
-    Q.render(`<div class="wrap">${xmasHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><p class="big">📨 Saving your board…</p></div></div>`); wireXmas(xmasHome);
-    try {
-      const r = await api('/api/result', payload);
-      if (r.complete) { beep('win'); confetti(60); return xmasMine(true); }
-      const left = XMAS_TOTAL - r.played;
-      Q.render(`<div class="wrap">${xmasHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results">
-        <h2>✅ Board ${dup.number} is finished and saved!</h2>
-        <p class="line">${left} board${left === 1 ? '' : 's'} to go. Your results are a surprise until you finish all ${XMAS_TOTAL}.</p>
-        <div class="row" style="justify-content:center"><button class="btn green" id="xm-next">▶ Next board</button><button class="btn ghost" id="xm-home">🎄 Challenge home</button></div></div></div>`);
-      wireXmas(xmasHome); beep('good');
-    } catch (e) {
-      if (e.offline) ls.set('bq.dupPending', ls.get('bq.dupPending', []).concat([payload]));
-      Q.render(`<div class="wrap">${xmasHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><h2>Board ${dup.number}</h2>
-        ${dupError(e)}${e.offline ? '<p>Your board is <b>saved on this device</b> and will be sent the next time you open the challenge.</p>' : ''}
-        <div class="row"><button class="btn green" id="xm-home">🎄 Challenge home</button></div></div></div>`); wireXmas(xmasHome);
-    }
-  }
-  async function xmasMine(justFinished) {
-    const user = xmasUser(); if (!user) return xmasHome();
-    Q.render(`<div class="wrap">${xmasHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireXmas(xmasHome);
-    try {
-      await flushPending();
-      const d = await api('/api/player/' + encodeURIComponent(user) + '?game=xmas');
-      if (!d.complete) return xmasHome();
-      let rank = '';
-      try {
-        const lb = await api('/api/leaderboard?game=xmas&user=' + encodeURIComponent(user)), i = lb.players.findIndex((x) => x.user.toLowerCase() === user.toLowerCase());
-        if (i >= 0 && lb.players.length > 1) rank = ` · <b>${ordinal(i + 1)}</b> of ${lb.players.length} finishers`;
-      } catch (e) { /* the rank is a nice extra only */ }
-      const s = d.summary;
-      Q.render(`<div class="wrap">${xmasHead('My results')}<div class="panel">
-        <h2>${justFinished ? '🎉 You finished the challenge!' : '📋 ' + esc(d.user)}</h2>
-        ${s.pct === null ? '<div class="callout">You are the <b>first</b> to finish! Come back later to see how you compare.</div>'
-          : `<div class="dup-big">${s.pct}%</div><div class="line">Matchpoints: <b>${s.mp}</b> of ${s.top}${rank}</div>`}
-        <p class="muted" style="margin:6px 0">Tap a board to see everyone’s results and all four hands. Your percentages keep changing as more players finish.</p>
-        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
-          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>
-        ${xmasButtons('mine')}
-      </div></div>`);
-      wireXmas(xmasHome);
-      document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
-        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(user)}&game=xmas`), { back: () => xmasMine(), xmas: true }); } catch (e) { xmasHome(dupError(e)); }
-      }));
-    } catch (e) { xmasHome(dupError(e)); }
-  }
-  async function xmasLeaders() {
-    const user = xmasUser();
-    Q.render(`<div class="wrap">${xmasHead('Standings')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireXmas(xmasHome);
-    try {
-      const d = await api('/api/leaderboard?game=xmas' + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
-      const fin = !!d.closed, nm = (x) => (Number.isInteger(x) ? x : (Math.round(x * 10) / 10));
-      Q.render(`<div class="wrap">${xmasHead(fin ? 'Final standings' : 'Standings')}<div class="panel">
-        <h2>${fin ? '🏆 Final standings' : '🏅 Standings so far'}</h2>
-        <p class="muted" style="margin:4px 0">${fin ? 'Players who finished all ' + XMAS_TOTAL + ' boards.' : 'Players who have finished all ' + XMAS_TOTAL + ' boards so far — the final standings are posted when the challenge closes.'}
-          <b>Avg %</b> is the average of a player’s board percentages; <b>Matchpoints</b> are the points won out of the points possible.</p>
-        ${d.players.length ? `<div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Matchpoints</th></tr>
-          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.avgPct === null ? '—' : p.avgPct + '%'}</td><td>${nm(p.mp)} of ${p.top}</td></tr>`).join('')}</table></div>` : '<p>Nobody has finished yet.</p>'}
-        ${d.boardList && d.boardList.length ? `<div class="q-kicker" style="margin-top:14px">🃏 See each board — the four hands and everyone’s results</div>
-          <div class="row" id="xm-boards" style="gap:8px">${d.boardList.map((b) => `<button class="btn ghost small" data-id="${b.id}">Board ${b.number}</button>`).join('')}</div>` : ''}
-        ${user ? xmasButtons('leaders') : '<div class="row dup-btns"><button class="btn green" id="xm-home">🎄 Challenge home</button></div>'}
-      </div></div>`);
-      wireXmas(xmasHome);
-      document.querySelectorAll('#xm-boards button').forEach((bt) => (bt.onclick = async () => {
-        try { showBoard(await api(`/api/board/${bt.dataset.id}?game=xmas` + (user ? '&user=' + encodeURIComponent(user) : '')), { back: () => xmasLeaders(), xmas: true }); } catch (e) { xmasHome(dupError(e)); }
-      }));
-    } catch (e) { xmasHome(dupError(e)); }
-  }
-
-  /* =====================================================================================================
      DAILY 4-BOARD CHALLENGE — 4 boards, the same for everyone, new boards every night at midnight (Eastern).
-     Same rules as the Pre-Christmas Challenge: you declare, robots defend, no hints, and no scores are shown until
+     You declare, robots defend, no hints, and no scores are shown until
      you have finished all 4.  Once the day is over, that day's standings are public ("Yesterday's standings").
      ===================================================================================================== */
   const DAILY_TOTAL = 4;
@@ -7627,7 +7437,7 @@ BQ_LESSONS.basics = {
     Q.setBusy(false); G = null;
     let stat = null; try { stat = await api('/api/daily/status'); } catch (e) { /* offline: the server will say so when you try to play */ }
     const p = player(), saved = dailyUser(), asking = !saved || editName;
-    const guess = saved || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || dupUser() || ls.get('bq.xmasUser', '');
+    const guess = saved || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || dupUser();
     const who = stat && stat.entrants && stat.entrants.length
       ? `<p style="margin:6px 0"><b>${stat.total}</b> player${stat.total === 1 ? '' : 's'} today · <b>${stat.completed}</b> finished all ${stat.boards}</p>
          <div class="row" style="gap:8px">${stat.entrants.map((e) => `<span style="background:${e.finished >= stat.boards ? '#e3f7ea' : '#fff'};border:2px solid ${e.finished >= stat.boards ? '#1f9d55' : 'var(--line)'};border-radius:999px;padding:5px 12px;font-weight:700${e.user.toLowerCase() === saved.toLowerCase() ? ';box-shadow:0 0 0 3px #f6b93b' : ''}">${e.finished >= stat.boards ? '✅ ' : ''}${esc(e.user)} <span class="muted" style="font-weight:600">${e.finished}/${stat.boards}</span></span>`).join('')}</div>`
@@ -7764,7 +7574,7 @@ BQ_LESSONS.basics = {
     } catch (e) { dailyHome(dupError(e)); }
   }
 
-  window.BQ_MINI = { start, duplicate: dupHome, xmas: xmasHome, daily: dailyHome, hasDuplicate: !!SERVER };
+  window.BQ_MINI = { start, duplicate: dupHome, daily: dailyHome, hasDuplicate: !!SERVER };
 })();
 
 </script>
