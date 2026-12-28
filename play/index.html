@@ -7478,6 +7478,7 @@ BQ_LESSONS.basics = {
       const el = document.getElementById('dl-status'); if (!el) return;
       if (d.complete) {
         el.innerHTML = `<div class="callout c-green">🎉 You finished today’s ${DAILY_TOTAL} boards! Come back after midnight for new ones.</div>${dailyButtons('home')}`;
+        wireDaily(Q.showMap);
       } else {
         const n = d.played || 0;
         el.innerHTML = `<div style="margin:8px 0"><b>Boards finished today: ${n} of ${DAILY_TOTAL}</b></div>
