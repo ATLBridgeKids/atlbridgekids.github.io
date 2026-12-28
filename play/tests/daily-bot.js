@@ -8,9 +8,12 @@ const { loadEngine } = require('./engine-load');
 const P = loadEngine(path.join(__dirname, '..', 'index.html'));
 const user = process.argv[2], SERVER = (process.argv[3] || 'https://bridgequest-server-production.up.railway.app').replace(/\/+$/, '');
 if (!/^[A-Za-z0-9]{1,20}$/.test(user || '')) { console.error('Usage: node tests/daily-bot.js <Username> [serverUrl]'); process.exit(1); }
+// talks to the server with curl (node's own fetch is blocked on some networks)
+const { execFileSync } = require('child_process');
 async function api(p, body) {
-  const r = await fetch(SERVER + p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
-  const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d;
+  const args = ['-s', '-m', '30', '-H', 'Content-Type: application/json'].concat(body ? ['-X', 'POST', '--data-binary', '@-'] : []).concat([SERVER + p]);
+  const d = JSON.parse(execFileSync('curl', args, { input: body ? JSON.stringify(body) : undefined, encoding: 'utf8' }));
+  if (d.error) throw new Error(d.error); return d;
 }
 function playBoard(hands) {
   const m = P.miniSetup(hands, 'S');

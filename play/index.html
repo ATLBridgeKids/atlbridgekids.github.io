@@ -7795,20 +7795,60 @@ BQ_LESSONS.basics = {
       }));
     } catch (e) { dupHome(dupError(e)); }
   }
-  async function dupLeaders() {
+  /* ---------- Duplicate MiniBridge: everyone's results, filterable by date ---------- */
+  const dupRangeGet = () => { const r = ls.get('bq.dupRange', null); return r && typeof r.range === 'string' ? r : { range: 'all', n: 3 }; };
+  const rangeBarHTML = (r) => DL_RANGES.map(([k, label]) => `<button class="btn small ${r.range === k ? '' : 'ghost'}" data-r="${k}">${label}</button>`).join('')
+    + `<select id="rg-months" class="btn small ${r.range === 'months' ? '' : 'ghost'}" style="padding:6px 8px" aria-label="Last months">${r.range === 'months' ? '' : '<option value="" selected disabled>Last … months</option>'}${[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((n) => `<option value="${n}" ${r.range === 'months' && r.n === n ? 'selected' : ''}>Last ${n} month${n === 1 ? '' : 's'}</option>`).join('')}</select>`;
+  const wireRangeBar = (r, go) => {
+    document.querySelectorAll('#rg-bar [data-r]').forEach((b) => (b.onclick = () => go({ range: b.dataset.r, n: r.n || 3 })));
+    const m = document.getElementById('rg-months'); if (m) m.onchange = (e) => go({ range: 'months', n: +e.target.value });
+  };
+  async function dupLeaders(rng) {
+    const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser().toLowerCase();
+    ls.set('bq.dupRange', r);
     Q.render(`<div class="wrap">${dupHead('Leaderboard')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup();
     try {
-      const d = await api('/api/leaderboard'), me = dupUser().toLowerCase();
+      const d = await api('/api/mini/leaders?' + dailyRangeQuery(r));
       Q.render(`<div class="wrap">${dupHead('Leaderboard')}
         <div class="panel">
-          <h2>🏅 Leaderboard</h2>
-          ${!d.players.length ? '<p>Nobody has played yet. Be the first!</p>' : `
-          <p class="muted" style="margin:4px 0">${d.boards} board${d.boards > 1 ? 's' : ''} in play. The percentage is matchpoints won out of matchpoints possible.</p>
-          <div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Boards</th><th>MP %</th></tr>
-            ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.pct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.boards}</td><td>${pctText(p.pct)}</td></tr>`).join('')}</table></div>`}
+          <h2>🏅 Duplicate MiniBridge leaderboard</h2>
+          <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
+          <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || r.range === 'today' ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. <b>Avg %</b> is the average of a player’s matchpoint percentages on the boards they finished in this time period. Tap a name to see all of their results.</p>
+          ${d.players.length ? `<div class="scroll-grid"><table class="scores"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Boards</th></tr>
+            ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${pctText(p.avgPct)}</b></td><td>${p.boards}</td></tr>`).join('')}</table></div>`
+            : '<p>Nobody has finished a board in this time period yet.</p>'}
           ${dupButtons('leaders')}
         </div></div>`);
-      wireDup();
+      wireDup(); wireRangeBar(r, dupLeaders);
+      document.querySelectorAll('button.linkish[data-u]').forEach((b) => (b.onclick = () => dupPlayer(b.dataset.u, r)));
+    } catch (e) { dupHome(dupError(e)); }
+  }
+  async function dupPlayer(name, rng) {
+    const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser();
+    ls.set('bq.dupRange', r);
+    Q.render(`<div class="wrap">${dupHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup(() => dupLeaders(r));
+    try {
+      const d = await api('/api/mini/player/' + encodeURIComponent(name) + '?' + dailyRangeQuery(r)), s = d.summary;
+      const multiYear = Math.floor(d.from / 10000) !== Math.floor(d.to / 10000), all = r.range === 'all';
+      const mkPts = (a) => a.map((x) => ({ day: x.day, pct: x.pct, tip: `${x.pct}% over ${x.boards} board${x.boards === 1 ? '' : 's'}` }));
+      const ser = [{ user: d.user, color: '#257de0', points: mkPts(d.days) }];
+      Q.render(`<div class="wrap">${dupHead(esc(d.user))}<div class="panel">
+        <h2>📋 ${esc(d.user)}</h2>
+        <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
+        <div class="callout c-green"><b>${s.avgPct === null ? '—' : s.avgPct + '%'}</b> average over <b>${s.boards}</b> board${s.boards === 1 ? '' : 's'}${s.compared < s.boards ? ` (${s.compared} compared with other players)` : ''} in <b>${dailyRangeName(r)}</b>${s.compared && s.top ? ` · matchpoints ${s.mp} of ${s.top} (${s.pct}%)` : ''}</div>
+        ${d.days.length ? `<div class="row" style="gap:14px;margin:4px 0 6px"><span><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#257de0" stroke-width="3"/></svg> <b>${esc(d.user)}</b>, average per day</span><span class="muted"><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#8a8f98" stroke-width="2" stroke-dasharray="5 4"/></svg> Everyone’s average</span></div>${dailyChartSVG(ser, mkPts(d.field).map((p) => Object.assign(p, { tip: 'Everyone’s average: ' + p.tip })))}` : ''}
+        ${d.boards.length ? `<p class="muted" style="margin:10px 0 4px">Tap a board you have played to see all four hands and everyone’s results.</p>
+          <div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Played</th><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
+          ${d.boards.map((b) => `<tr data-id="${b.id}"><td class="nm">${dayLabel(b.day, multiYear || all)}</td><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`
+          : '<p>No boards finished in this time period.</p>'}
+        <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dup-leaders">🏅 Leaderboard</button><button class="btn ghost" id="dup-next">▶ Play a board</button></div>
+      </div></div>`);
+      wireDup(() => dupLeaders(r)); wireRangeBar(r, (x) => dupPlayer(name, x));
+      document.getElementById('dup-leaders').onclick = () => dupLeaders(r);
+      document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(me)}`), { back: () => dupPlayer(name, r) }); }
+        catch (e) { toast(esc(e.message)); }
+      }));
     } catch (e) { dupHome(dupError(e)); }
   }
 
@@ -8022,9 +8062,9 @@ BQ_LESSONS.basics = {
       ${[0, 25, 50, 75, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}%</text>`).join('')}
       ${ticks.map((id) => `<text x="${x(id)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${dayLabel(id, multiYear)}</text>`).join('')}
       ${fieldPts.length > 1 ? `<path d="${line(fieldPts)}" fill="none" stroke="#8a8f98" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
-      ${fieldPts.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.pct)}" r="3" fill="#8a8f98"><title>Everyone’s average, ${dayLabel(p.day, true)}: ${p.pct}% (${p.players} players)</title></circle>`).join('')}
+      ${fieldPts.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.pct)}" r="3" fill="#8a8f98"><title>${p.tip ? dayLabel(p.day, true) + ' — ' + p.tip : `Everyone’s average, ${dayLabel(p.day, true)}: ${p.pct}% (${p.players} players)`}</title></circle>`).join('')}
       ${series.map((s) => `${s.points.length > 1 ? `<path d="${line(s.points)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
-        ${s.points.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.pct)}" r="5" fill="${s.color}" stroke="#fffdf7" stroke-width="2"><title>${esc(s.user)}, ${dayLabel(p.day, true)}: ${p.pct}% (${ordinal(p.rank)} of ${p.players})</title></circle>`).join('')}`).join('')}
+        ${s.points.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.pct)}" r="5" fill="${s.color}" stroke="#fffdf7" stroke-width="2"><title>${p.tip ? esc(s.user) + ', ' + dayLabel(p.day, true) + ': ' + p.tip : `${esc(s.user)}, ${dayLabel(p.day, true)}: ${p.pct}% (${ordinal(p.rank)} of ${p.players})`}</title></circle>`).join('')}`).join('')}
     </svg>`;
   }
   async function dailyPlayer(name, rng) {
