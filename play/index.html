@@ -6434,11 +6434,50 @@ BQ_LESSONS.basics = {
   function syncProgress() {
     const p = store.player();
     if (!SERVER || !p || !window.fetch) return;
-    if (!Object.keys(p.results || {}).length && !p.mini) return;          // nothing to report yet
-    const body = JSON.stringify({ id: p.id, name: p.name, avatar: p.avatar, results: p.results || {}, mini: p.mini || null });
+    if (!Object.keys(p.results || {}).length && !p.mini && !p.prefs) return;          // nothing to report yet
+    const body = JSON.stringify({ id: p.id, name: p.name, avatar: p.avatar, results: p.results || {}, mini: p.mini || null, prefs: p.prefs || null });
     if (body === lastSync) return;
     fetch(SERVER + '/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
       .then((r) => { if (r.ok) lastSync = body; }).catch(() => { /* offline: it goes up next time */ });
+  }
+
+  /* ---------------- signing in on another device ----------------
+     Lesson results live on the device, but each copy is also sent to the server.  When a name is used on a new phone or computer the
+     server's copies are fetched and COMBINED with what is here (per lesson: the best result wins, the attempts are joined and nothing is
+     counted twice), so every device ends up with the full record.  The same joining happens on the server when a device sends its copy. */
+  function mergeLessonIdem(x, y) {
+    if (!x) return y; if (!y) return x;
+    const seen = new Set(), history = [];
+    for (const h of (x.history || []).concat(y.history || [])) { const k = h.date + '|' + h.pct + '|' + (h.secs || ''); if (!seen.has(k)) { seen.add(k); history.push(h); } }
+    history.sort((a, b) => new Date(a.date) - new Date(b.date));
+    let best = x.best || y.best;
+    for (const b of [x.best, y.best]) if (b && best && b !== best) { if (b.pct > best.pct || (b.pct === best.pct && b.challenge && !best.challenge)) best = b; else if (b.challenge && !best.challenge) best = Object.assign({}, best, { challenge: true }); }
+    return Object.assign({}, x, y, { attempts: Math.max(x.attempts || 0, y.attempts || 0, history.length), history, best });
+  }
+  // fold the server's records for this name into the local player; true when anything changed
+  function applyServerProfiles(p, list) {
+    const before = JSON.stringify([p.results, p.mini, p.prefs]);
+    p.results = p.results || {};
+    for (const sp of list) {
+      for (const [lid, r] of Object.entries(sp.results || {})) if (r) p.results[lid] = mergeLessonIdem(p.results[lid], r);
+      if (sp.mini && (!p.mini || (sp.mini.hands || 0) > (p.mini.hands || 0))) p.mini = sp.mini;
+      if (sp.prefs && (!p.prefs || (sp.prefs.t || 0) > (p.prefs.t || 0))) p.prefs = sp.prefs;
+    }
+    return JSON.stringify([p.results, p.mini, p.prefs]) !== before;
+  }
+  // every record the server holds under this name (several, when it was typed differently or used on several devices)
+  function fetchProfiles(name) {
+    if (!SERVER || !window.fetch) return Promise.resolve([]);
+    return fetch(SERVER + '/api/progress/by-name/' + encodeURIComponent(name)).then((r) => (r.ok ? r.json() : { players: [] })).then((d) => d.players || []).catch(() => []);
+  }
+  const pulled = new Set();
+  function pullProgress(p, done) {
+    fetchProfiles(p.name).then((list) => {
+      if (!list.length) return;
+      const changed = applyServerProfiles(p, list);
+      if (changed) { store.save(); syncProgress(); }
+      if (done) done(changed);
+    });
   }
 
   /* ---------------- grading ---------------- */
@@ -6502,10 +6541,36 @@ BQ_LESSONS.basics = {
         }).join('')}
         <button class="player-card new" id="new-player"><span class="av">➕</span><div class="nm">New player</div><div class="sub">Make your badge</div></button>
       </div></div>
+      ${SERVER ? '<button class="home-link" id="find-profile-link">🔍 Played on another phone or computer? Find my profile</button>' : ''}
       <button class="home-link" id="home-score-link">🏠 Just want to score a home game of rubber bridge or Chicago? Click here</button></div>`);
     document.getElementById('home-score-link').onclick = () => { location.href = 'homescore.html'; };
     app.querySelectorAll('.player-card[data-id]').forEach((b) => (b.onclick = () => { store.data.currentId = b.dataset.id; store.save(); showMap(); }));
     document.getElementById('new-player').onclick = showNewPlayer;
+    const fp = document.getElementById('find-profile-link'); if (fp) fp.onclick = showFindProfile;
+  }
+  // "I already play on another device": type the name, and the lessons saved under it come here
+  function showFindProfile() {
+    render(`<div class="wrap"><div class="hero"><h1>🔍 Find my profile</h1><p>Type the name you use on your other phone or computer.</p></div>
+      <div class="panel">
+        <input type="text" id="fp-name" maxlength="16" placeholder="Your name" autocomplete="off">
+        <div id="fp-msg"></div>
+        <div class="row"><button class="btn green" id="fp-go">Find my lessons ▶</button><button class="btn ghost" id="fp-back">Back</button></div>
+      </div></div>`);
+    const name = document.getElementById('fp-name'), msg = document.getElementById('fp-msg');
+    name.focus();
+    const go = async () => {
+      const n = name.value.trim(); if (!n) { name.focus(); return; }
+      msg.innerHTML = '<p class="muted">Looking…</p>';
+      const list = (await fetchProfiles(n)).filter((x) => Object.keys(x.results || {}).length || x.mini);
+      if (!list.length) { msg.innerHTML = `<div class="callout c-red">I couldn’t find any saved lessons for “${esc(n)}”. Check the spelling — or make a new player.</div>`; return; }
+      let p = store.data.players.find((x) => nameKey(x.name) === nameKey(n));
+      if (!p) { p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: list[0].name, avatar: list[0].avatar || pick(AVATARS), created: new Date().toISOString(), results: {} }; store.data.players.push(p); }
+      applyServerProfiles(p, list); pulled.add(p.id);
+      store.data.currentId = p.id; store.save(); syncProgress();
+      toast(`Welcome back, ${esc(p.name)}! ${p.avatar}`); showMap();
+    };
+    document.getElementById('fp-go').onclick = go; name.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    document.getElementById('fp-back').onclick = showHome;
   }
   function showNewPlayer() {
     let av = pick(AVATARS);
@@ -6528,7 +6593,16 @@ BQ_LESSONS.basics = {
       if (same) { store.data.currentId = same.id; store.save(); toast(`Welcome back, ${esc(same.name)}! ${same.avatar}`); showMap(); return; }
       if (!n) { name.focus(); name.style.borderColor = '#d64545'; return; }
       const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: n, avatar: av, created: new Date().toISOString(), results: {} };
-      store.data.players.push(p); store.data.currentId = p.id; store.save(); showMap();
+      store.data.players.push(p); store.data.currentId = p.id; store.save(); pulled.add(p.id); showMap();
+      // a name that is already saved on the server (another device)? offer to bring those lessons over
+      fetchProfiles(n).then((list) => {
+        list = list.filter((x) => Object.keys(x.results || {}).length || x.mini);
+        if (list.length && store.data.players.includes(p) && !Object.keys(p.results || {}).length) {
+          askConfirm(`I found lessons saved for “${n}” on another phone or computer. Is that you?`, 'Yes, that’s me!', () => {
+            applyServerProfiles(p, list); store.save(); syncProgress(); toast(`Welcome back, ${esc(p.name)}! ${p.avatar}`); if (store.player() === p) showMap('keep');
+          });
+        }
+      });
     };
     document.getElementById('np-go').onclick = go;
     name.onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -6541,6 +6615,7 @@ BQ_LESSONS.basics = {
   function showMap(keep) {
     const p = store.player();
     if (!p) return showHome();
+    if (!pulled.has(p.id)) { pulled.add(p.id); pullProgress(p, (changed) => { if (changed && store.player() === p && document.querySelector('.lesson-tile')) showMap('keep'); }); }
     syncProgress();
     const filter = mapFilter();
     const KIND = { bid: 'Bidding', play: 'Card Play', defense: 'Defense', review: 'Review', boss: 'Final Boss' };
@@ -7336,7 +7411,7 @@ BQ_LESSONS.basics = {
   /* ---------------- boot ---------------- */
   store.load();
   // expose a few helpers for lesson files that want custom visuals
-  window.BQ = { bidboxHTML, askConfirm, suitRows, handHTML, handBox, handTextHTML, cardHTML, auctionHTML, fmt, bidHTML, dealHTML, render, store, beep, toast, confetti, showMap, esc, SEATNAME,
+  window.BQ = { syncProgress, bidboxHTML, askConfirm, suitRows, handHTML, handBox, handTextHTML, cardHTML, auctionHTML, fmt, bidHTML, dealHTML, render, store, beep, toast, confetti, showMap, esc, SEATNAME,
     setBusy: (v) => { inLesson = v; } };
   // boot after every script (including Free Play) has loaded
   window.addEventListener('DOMContentLoaded', () => {
@@ -7641,7 +7716,16 @@ BQ_LESSONS.basics = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: just don't remember */ } },
   };
+  /* Robots (RoboRita, RoboRandy) play the daily boards too.  Each person can leave them out of THEIR comparisons: the switch is kept with the
+     player profile (and goes to the server with the lesson record, so it follows them to other devices); the server then works out
+     matchpoints and rankings without the robots. */
+  const botsOff = () => { const p = store.player(); return p ? !!(p.prefs && p.prefs.hideBots) : !!ls.get('bq.hideBots', false); };
+  function setBotsOff(v) { const p = store.player(); if (p) { p.prefs = { hideBots: !!v, t: Date.now() }; store.save(); Q.syncProgress(); } else ls.set('bq.hideBots', !!v); }
+  let curView = null;                       // re-draws the results screen on view, when the robot switch is flipped
+  const botBar = () => `<label class="botbar" style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="bot-toggle" ${botsOff() ? '' : 'checked'} style="width:20px;height:20px"> <span>🤖 Include the robot players (RoboRita &amp; RoboRandy) in comparisons</span></label>`;
+  document.addEventListener('change', (e) => { if (e.target && e.target.id === 'bot-toggle') { setBotsOff(!e.target.checked); if (curView) curView(); } });
   async function api(path, body) {
+    if (botsOff()) { if (!body) path += (path.indexOf('?') >= 0 ? '&' : '?') + 'bots=0'; else if (path === '/api/result') body = Object.assign({}, body, { bots: false }); }
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     let r;
     try {
@@ -7658,6 +7742,14 @@ BQ_LESSONS.basics = {
   function resultWord(contract, tricks) {
     const d = tricks - (+contract[0] + 6);
     return d === 0 ? 'made' : d > 0 ? `made +${d}` : `down ${-d}`;
+  }
+  const parCell = (p) => (p ? p.score : '—');
+  // "Par": the best score for the declarer if every card were face up and everyone played perfectly (worked out by the server)
+  function parHTML(par, you) {
+    if (!par) return '<div class="callout">🎯 <b>Par</b> for this board is still being worked out — look again a little later.</div>';
+    let cmp = '';
+    if (you && typeof you.score === 'number') { const d = you.score - par.score; cmp = d === 0 ? ' 🎉 <b>You scored exactly par!</b>' : d > 0 ? ' 🌟 <b>You beat par</b> — the robot defenders slipped!' : ` You were <b>${-d}</b> below par.`; }
+    return `<div class="callout blue">🎯 <b>Par: ${par.score}</b> — ${bidHTML(par.contract)} by ${par.declarer === 'N' ? 'North' : 'South'}, making ${par.tricks} tricks. <span class="muted">That is the best score possible if you could see all four hands and everyone played perfectly.</span>${cmp}</div>`;
   }
   function dupHead(title) {
     return `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">🏆 ${title}</div></div>`;
@@ -7751,10 +7843,11 @@ BQ_LESSONS.basics = {
   }
   function resultsTable(results) {
     return `<div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Contract</th><th>Tricks</th><th>Score</th><th>MP %</th></tr>
-      ${results.map((r) => `<tr class="${r.you ? 'me' : ''}"><td>${r.rank}</td><td style="text-align:left">${esc(r.user)}${r.you ? ' (you)' : ''}</td><td>${bidHTML(r.contract)}</td><td>${r.tricks}</td><td>${r.score}</td><td>${pctText(r.pct)}</td></tr>`).join('')}</table></div>`;
+      ${results.map((r) => `<tr class="${r.you ? 'me' : ''}"><td>${r.rank}</td><td style="text-align:left">${esc(r.user)}${r.bot ? ' 🤖' : ''}${r.you ? ' (you)' : ''}</td><td>${bidHTML(r.contract)}</td><td>${r.tricks}</td><td>${r.score}</td><td>${pctText(r.pct)}</td></tr>`).join('')}</table></div>`;
   }
   function showBoard(view, opts = {}) {
     const b = view.board, n = view.results.length;
+    curView = async () => { try { showBoard(await api(`/api/board/${b.id}?user=${encodeURIComponent(opts.daily ? dailyUser() : dupUser())}${opts.daily ? '&game=daily' : ''}`), opts); } catch (e) { toast(esc(e.message)); } };
     const y = view.you || { contract: (view.results[0] || {}).contract || '1N', pub: true };
     const handsStr = Object.fromEntries(P.SEATS.map((s) => [s, P.handString(P.sortHand(b.hands[s]))]));
     Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : dupHead('Board ' + b.number)}
@@ -7766,7 +7859,9 @@ BQ_LESSONS.basics = {
           ? '<div class="callout">You are the <b>first</b> to play this board! Come back later to see how you compare.</div>'
           : `<div class="dup-big">${y.pct}%</div><div class="line"><b>${ordinal(y.rank)}</b> of ${n} players on this board</div>`}
         ${resultsTable(view.results)}
+        ${parHTML(b.par, view.you)}
         ${view.summary && view.summary.pct !== null ? `<div class="line" style="margin-top:10px">Your running total: <b>${view.summary.pct}%</b> over ${view.summary.compared} board${view.summary.compared > 1 ? 's' : ''}</div>` : ''}
+        ${botBar()}
         ${opts.daily ? dailyButtons() : dupButtons()}
         <div class="q-kicker" style="margin-top:14px">👀 All four hands</div>
         <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: 'S' })}</div>
@@ -7774,6 +7869,7 @@ BQ_LESSONS.basics = {
     if (opts.daily) wireDaily(opts.back); else wireDup(opts.back);
   }
   async function dupMine() {
+    curView = () => dupMine();
     const user = needUser(); if (!user) return;
     Q.render(`<div class="wrap">${dupHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup();
     try {
@@ -7785,8 +7881,9 @@ BQ_LESSONS.basics = {
           ${!s.boards ? '<p>No boards played yet. Play one!</p>' : `
           <div class="callout c-green">Boards played: <b>${s.boards}</b>${s.pct === null ? ' · no one else has played your boards yet' : ` · Matchpoints: <b>${s.mp}</b> of ${s.top} = <b>${s.pct}%</b>`}</div>
           <p class="muted" style="margin:4px 0">Tap a board to see everyone’s results. Your percentages change as more people play.</p>
-          <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
-            ${d.boards.map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`}
+          <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th title="Best possible score with all cards face up">Par</th><th>Players</th><th>MP %</th></tr>
+            ${d.boards.map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${parCell(b.par)}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`}
+          ${botBar()}
           ${dupButtons('mine')}
         </div></div>`);
       wireDup();
@@ -7804,6 +7901,7 @@ BQ_LESSONS.basics = {
     const m = document.getElementById('rg-months'); if (m) m.onchange = (e) => go({ range: 'months', n: +e.target.value });
   };
   async function dupLeaders(rng) {
+    curView = () => dupLeaders(rng);
     const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser().toLowerCase();
     ls.set('bq.dupRange', r);
     Q.render(`<div class="wrap">${dupHead('Leaderboard')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup();
@@ -7815,8 +7913,9 @@ BQ_LESSONS.basics = {
           <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
           <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || r.range === 'today' ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. <b>Avg %</b> is the average of a player’s matchpoint percentages on the boards they finished in this time period. Tap a name to see all of their results.</p>
           ${d.players.length ? `<div class="scroll-grid"><table class="scores"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Boards</th></tr>
-            ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${pctText(p.avgPct)}</b></td><td>${p.boards}</td></tr>`).join('')}</table></div>`
+            ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.bot ? ' 🤖' : ''}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${pctText(p.avgPct)}</b></td><td>${p.boards}</td></tr>`).join('')}</table></div>`
             : '<p>Nobody has finished a board in this time period yet.</p>'}
+          ${botBar()}
           ${dupButtons('leaders')}
         </div></div>`);
       wireDup(); wireRangeBar(r, dupLeaders);
@@ -7824,6 +7923,7 @@ BQ_LESSONS.basics = {
     } catch (e) { dupHome(dupError(e)); }
   }
   async function dupPlayer(name, rng) {
+    curView = () => dupPlayer(name, rng);
     const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser();
     ls.set('bq.dupRange', r);
     Q.render(`<div class="wrap">${dupHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup(() => dupLeaders(r));
@@ -7841,6 +7941,7 @@ BQ_LESSONS.basics = {
           <div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Played</th><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
           ${d.boards.map((b) => `<tr data-id="${b.id}"><td class="nm">${dayLabel(b.day, multiYear || all)}</td><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`
           : '<p>No boards finished in this time period.</p>'}
+        ${botBar()}
         <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dup-leaders">🏅 Leaderboard</button><button class="btn ghost" id="dup-next">▶ Play a board</button></div>
       </div></div>`);
       wireDup(() => dupLeaders(r)); wireRangeBar(r, (x) => dupPlayer(name, x));
@@ -7866,10 +7967,12 @@ BQ_LESSONS.basics = {
       ${skip === 'home' ? '' : '<button class="btn green" id="dl-home">📅 Daily home</button>'}
       ${skip === 'mine' ? '' : '<button class="btn ghost" id="dl-mine">📋 My results</button>'}
       ${skip === 'leaders' ? '' : '<button class="btn ghost" id="dl-leaders">🏅 Leaderboards &amp; charts</button>'}
+      ${skip === 'history' ? '' : '<button class="btn ghost" id="dl-history">📈 My history</button>'}
     </div>`;
   function wireDaily(back) {
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
     on('dup-back', back || Q.showMap); on('dl-next', dailyNext); on('dl-home', () => dailyHome()); on('dl-mine', () => dailyMine()); on('dl-leaders', () => dailyBoard()); on('dl-board', () => dailyBoard());
+    on('dl-history', () => { const u = dailyUser(); if (u) dailyPlayer(u, { range: 'all', n: 3 }); else dailyHome(); });
   }
   const dailyIn = (iso) => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return 'at midnight'; const h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3); return 'in ' + (h ? h + ' hr ' : '') + m + ' min'; };
   const dailyDate = (id) => { const s = String(id), d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12)); return d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }); };
@@ -7896,10 +7999,14 @@ BQ_LESSONS.basics = {
           <div class="row"><button class="btn green" id="dl-go">Continue ▶</button></div>`
         : `<p style="margin:12px 0 4px">Playing as <b>${esc(saved)}</b> <button class="btn small ghost" id="dl-change">Not you? Change name</button></p>
           <div id="dl-msg">${note || ''}</div><div id="dl-status" class="muted">Checking your progress…</div>`}
-        <div class="row" style="margin-top:12px"><button class="btn ghost" id="dl-board">📈 Leaderboards &amp; charts</button>${stat && stat.yesterday ? '<button class="btn ghost" id="dl-yday">🏆 Yesterday’s final standings</button>' : ''}</div>
+        <div class="q-kicker" style="margin-top:12px">🔎 Look up any player’s history</div>
+        <div class="row" style="gap:8px"><input type="text" id="dl-lookup" maxlength="20" placeholder="Their username" autocapitalize="off" autocomplete="off" spellcheck="false" style="max-width:260px"><button class="btn small" id="dl-lookup-go">See history</button></div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" id="dl-board">🏅 Leaderboards &amp; charts</button>${saved ? '<button class="btn ghost" id="dl-history">📈 My history</button>' : ''}${stat && stat.yesterday ? '<button class="btn ghost" id="dl-yday">🏆 Yesterday’s final standings</button>' : ''}</div>
       </div></div>`);
     wireDaily(Q.showMap);
     const yd = document.getElementById('dl-yday'); if (yd) yd.onclick = () => dailyLeaders(stat.yesterday);
+    const lk = document.getElementById('dl-lookup'), lkGo = () => { const u = lk.value.trim(); if (USER_RE.test(u)) dailyPlayer(u, { range: 'all', n: 3 }); else lk.focus(); };
+    if (lk) { document.getElementById('dl-lookup-go').onclick = lkGo; lk.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); lkGo(); } }; }
     if (asking) {
       const inp = document.getElementById('dl-user');
       const go = () => {
@@ -7964,6 +8071,7 @@ BQ_LESSONS.basics = {
     }
   }
   async function dailyMine(justFinished) {
+    curView = () => dailyMine();
     const user = dailyUser(); if (!user) return dailyHome();
     Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
     try {
@@ -7981,8 +8089,9 @@ BQ_LESSONS.basics = {
         ${s.pct === null ? '<div class="callout">You are the <b>first</b> to finish today! Come back later to see how you compare.</div>'
           : `<div class="dup-big">${s.pct}%</div><div class="line">Matchpoints: <b>${s.mp}</b> of ${s.top}${rank}</div>`}
         <p class="muted" style="margin:6px 0">Tap a board to see everyone’s results and all four hands. Your percentages keep changing as more players finish. New boards at midnight!</p>
-        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
-          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>
+        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th title="Best possible score with all cards face up">Par</th><th>Players</th><th>MP %</th></tr>
+          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${parCell(b.par)}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>
+        ${botBar()}
         ${dailyButtons('mine')}
       </div></div>`);
       wireDaily(dailyHome);
@@ -7992,6 +8101,7 @@ BQ_LESSONS.basics = {
     } catch (e) { dailyHome(dupError(e)); }
   }
   async function dailyLeaders(season) {
+    curView = () => dailyLeaders(season);
     const user = dailyUser();
     Q.render(`<div class="wrap">${dailyHead('Standings')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
     try {
@@ -8003,9 +8113,10 @@ BQ_LESSONS.basics = {
         <p class="muted" style="margin:4px 0">${fin ? 'Players who finished all ' + DAILY_TOTAL + ' boards.' : 'Players who have finished all ' + DAILY_TOTAL + ' boards so far — it keeps changing until midnight.'}
           <b>Avg %</b> is the average of a player’s board percentages; <b>Matchpoints</b> are the points won out of the points possible.</p>
         ${d.players.length ? `<div style="overflow-x:auto"><table class="scores dup-table"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Matchpoints</th></tr>
-          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.avgPct === null ? '—' : p.avgPct + '%'}</td><td>${nm(p.mp)} of ${p.top}</td></tr>`).join('')}</table></div>` : '<p>Nobody has finished yet.</p>'}
+          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td style="text-align:left">${esc(p.user)}${p.bot ? ' 🤖' : ''}${p.user.toLowerCase() === me ? ' (you)' : ''}</td><td>${p.avgPct === null ? '—' : p.avgPct + '%'}</td><td>${nm(p.mp)} of ${p.top}</td></tr>`).join('')}</table></div>` : '<p>Nobody has finished yet.</p>'}
         ${d.boardList && d.boardList.length ? `<div class="q-kicker" style="margin-top:14px">🃏 See each board — the four hands and everyone’s results</div>
           <div class="row" id="dl-boards" style="gap:8px">${d.boardList.map((b) => `<button class="btn ghost small" data-id="${b.id}">Board ${b.number}</button>`).join('')}</div>` : ''}
+        ${botBar()}
         ${dailyButtons(fin ? '' : 'leaders')}
       </div></div>`);
       wireDaily(dailyHome);
@@ -8024,6 +8135,7 @@ BQ_LESSONS.basics = {
   const dayLabel = (id, year) => MON[Math.floor(id / 100) % 100 - 1] + ' ' + (id % 100) + (year ? ' ’' + String(Math.floor(id / 10000)).slice(2) : '');
   const dayTime = (id) => Date.UTC(Math.floor(id / 10000), Math.floor(id / 100) % 100 - 1, id % 100);
   async function dailyBoard(rng) {
+    curView = () => dailyBoard(rng);
     const r = rng || dailyRangeGet(), user = dailyUser();
     ls.set('bq.dailyRange', r);
     Q.render(`<div class="wrap">${dailyHead('Leaderboards')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
@@ -8036,8 +8148,9 @@ BQ_LESSONS.basics = {
         <div class="row" id="dl-chips" style="gap:6px;margin:6px 0">${chips}</div>
         <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || r.range === 'today' ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. Each player’s <b>Avg %</b> is the average of their daily results, and a day’s result is their average matchpoint percentage on that day’s 4 boards. Only days when you finished all 4 boards count. Tap a name to see their chart.${d.includesToday ? '' : ' <b>Today’s boards stay hidden until you finish them.</b>'}</p>
         ${d.players.length ? `<div class="scroll-grid"><table class="scores"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Days</th><th>Best day</th></tr>
-          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${p.avgPct}%</b></td><td>${p.days}</td><td>${p.bestPct}% <span class="muted">${dayLabel(p.bestDay)}</span></td></tr>`).join('')}</table></div>`
+          ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.bot ? ' 🤖' : ''}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${p.avgPct}%</b></td><td>${p.days}</td><td>${p.bestPct}% <span class="muted">${dayLabel(p.bestDay)}</span></td></tr>`).join('')}</table></div>`
           : '<p>No results to show for this time period yet.</p>'}
+        ${botBar()}
         <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dl-home">📅 Daily home</button><button class="btn ghost" id="dl-mine">📋 My results</button><button class="btn ghost" id="dl-today-boards">🃏 Today’s boards</button></div>
       </div></div>`);
       wireDaily(dailyHome);
@@ -8067,7 +8180,30 @@ BQ_LESSONS.basics = {
         ${s.points.map((p) => `<circle cx="${x(p.day)}" cy="${y(p.pct)}" r="5" fill="${s.color}" stroke="#fffdf7" stroke-width="2"><title>${p.tip ? esc(s.user) + ', ' + dayLabel(p.day, true) + ': ' + p.tip : `${esc(s.user)}, ${dayLabel(p.day, true)}: ${p.pct}% (${ordinal(p.rank)} of ${p.players})`}</title></circle>`).join('')}`).join('')}
     </svg>`;
   }
+  // one player's four boards on one day (past days are open to everyone)
+  async function dailyDay(name, day, rng) {
+    const me = dailyUser(); curView = () => dailyDay(name, day, rng);
+    Q.render(`<div class="wrap">${dailyHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(() => dailyPlayer(name, rng));
+    try {
+      const d = await api('/api/player/' + encodeURIComponent(name) + '?game=daily&season=' + day + (me ? '&viewer=' + encodeURIComponent(me) : ''));
+      const s = d.summary;
+      Q.render(`<div class="wrap">${dailyHead(esc(d.user))}<div class="panel">
+        <h2>📅 ${esc(d.user)} — ${dailyDate(day)}</h2>
+        ${!d.complete ? '<p>This player did not finish all 4 boards that day.</p>' : `${s && s.pct !== null ? `<div class="callout c-green"><b>${s.pct}%</b> · matchpoints ${s.mp} of ${s.top}</div>` : '<div class="callout">Nobody else finished these boards, so there is no percentage.</div>'}
+        <p class="muted" style="margin:4px 0">Tap a board to see all four hands and everyone’s results.</p>
+        <div style="overflow-x:auto"><table class="scores dup-table dup-pick"><tr><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th title="Best possible score with all cards face up">Par</th><th>Players</th><th>MP %</th></tr>
+          ${d.boards.slice().sort((a, b) => a.number - b.number).map((b) => `<tr data-id="${b.id}"><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${parCell(b.par)}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`}
+        ${botBar()}
+        <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dl-back-hist">📈 ${esc(d.user)}’s history</button><button class="btn ghost" id="dl-home">📅 Daily home</button></div>
+      </div></div>`);
+      wireDaily(() => dailyPlayer(name, rng)); document.getElementById('dl-back-hist').onclick = () => dailyPlayer(name, rng);
+      document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?game=daily` + (me ? '&user=' + encodeURIComponent(me) : '')), { back: () => dailyDay(name, day, rng), daily: true }); } catch (e) { toast(esc(e.message)); }
+      }));
+    } catch (e) { dailyHome(dupError(e)); }
+  }
   async function dailyPlayer(name, rng) {
+    curView = () => dailyPlayer(name, rng);
     const r = rng || dailyRangeGet(), me = dailyUser(), same = !me || me.toLowerCase() === name.toLowerCase();
     Q.render(`<div class="wrap">${dailyHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(() => dailyBoard(r));
     try {
@@ -8083,11 +8219,13 @@ BQ_LESSONS.basics = {
         <h2>📈 ${esc(a.user)}</h2>
         <p class="muted" style="margin:2px 0">${dailyRangeName(r)[0].toUpperCase() + dailyRangeName(r).slice(1)} · ${a.points.length} day${a.points.length === 1 ? '' : 's'} played${avg !== null ? ` · average <b>${avg}%</b>` : ''}</p>
         ${legend}${dailyChartSVG(ser, d.field)}
-        ${rows.length ? `<div class="scroll-grid" style="margin-top:10px"><table class="scores"><tr><th style="text-align:left">Day</th><th>${esc(a.user)}</th>${b ? '<th>You</th>' : ''}<th>Everyone</th></tr>
-          ${rows.map(([day, e]) => `<tr><td class="nm">${dayLabel(day, multiYear)}</td><td>${e.a ? `<b>${e.a.pct}%</b> <span class="muted">${ordinal(e.a.rank)} of ${e.a.players}</span>` : '—'}</td>${b ? `<td>${e.b ? `<b>${e.b.pct}%</b> <span class="muted">${ordinal(e.b.rank)}</span>` : '—'}</td>` : ''}<td>${(d.field.find((f) => f.day === day) || {}).pct ?? '—'}%</td></tr>`).join('')}</table></div>` : ''}
+        ${rows.length ? `<p class="muted" style="margin:10px 0 2px">Tap a day to see its four boards.</p><div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Day</th><th>${esc(a.user)}</th>${b ? '<th>You</th>' : ''}<th>Everyone</th></tr>
+          ${rows.map(([day, e]) => `<tr data-day="${day}"><td class="nm">${dayLabel(day, multiYear)}</td><td>${e.a ? `<b>${e.a.pct}%</b> <span class="muted">${ordinal(e.a.rank)} of ${e.a.players}</span>` : '—'}</td>${b ? `<td>${e.b ? `<b>${e.b.pct}%</b> <span class="muted">${ordinal(e.b.rank)}</span>` : '—'}</td>` : ''}<td>${(d.field.find((f) => f.day === day) || {}).pct ?? '—'}%</td></tr>`).join('')}</table></div>` : ''}
+        ${botBar()}
         <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dl-back-board">🏅 Leaderboard</button><button class="btn ghost" id="dl-home">📅 Daily home</button></div>
       </div></div>`);
       wireDaily(() => dailyBoard(r)); document.getElementById('dl-back-board').onclick = () => dailyBoard(r);
+      document.querySelectorAll('tr[data-day]').forEach((tr) => (tr.onclick = () => dailyDay(a.user, +tr.dataset.day, r)));
     } catch (e) { dailyHome(dupError(e)); }
   }
 

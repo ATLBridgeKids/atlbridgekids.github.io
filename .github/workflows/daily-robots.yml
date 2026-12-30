@@ -1,0 +1,31 @@
+name: Daily robots and par
+
+# Every 3 hours (UTC).  The robots only play boards they have not finished, so the first run after midnight Eastern plays the new day
+# and the others find nothing to do.  The same run works out "par" for every board that has none yet.
+on:
+  schedule:
+    - cron: '20 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  robots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: RoboRita (plays what the app's contract helper suggests)
+        run: node play/tests/daily-bot.js RoboRita --style=normal
+      - name: RoboRandy (bids more conservatively)
+        run: node play/tests/daily-bot.js RoboRandy --style=careful
+      - name: Work out par for boards that have none
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          pip install endplay
+          python play/tools/par-fill.py
