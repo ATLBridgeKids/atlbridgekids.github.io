@@ -7716,13 +7716,13 @@ BQ_LESSONS.basics = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: just don't remember */ } },
   };
-  /* Robots (RoboRita, RoboRandy) play the daily boards too.  Each person can leave them out of THEIR comparisons: the switch is kept with the
+  /* The robot (RoboRita) plays the daily boards too.  Each person can leave them out of THEIR comparisons: the switch is kept with the
      player profile (and goes to the server with the lesson record, so it follows them to other devices); the server then works out
      matchpoints and rankings without the robots. */
   const botsOff = () => { const p = store.player(); return p ? !!(p.prefs && p.prefs.hideBots) : !!ls.get('bq.hideBots', false); };
   function setBotsOff(v) { const p = store.player(); if (p) { p.prefs = { hideBots: !!v, t: Date.now() }; store.save(); Q.syncProgress(); } else ls.set('bq.hideBots', !!v); }
   let curView = null;                       // re-draws the results screen on view, when the robot switch is flipped
-  const botBar = () => `<label class="botbar" style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="bot-toggle" ${botsOff() ? '' : 'checked'} style="width:20px;height:20px"> <span>🤖 Include the robot players (RoboRita, RoboRandy &amp; RoboWillie) in comparisons</span></label>`;
+  const botBar = () => `<label class="botbar" style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="bot-toggle" ${botsOff() ? '' : 'checked'} style="width:20px;height:20px"> <span>🤖 Include the robot player (RoboRita) in comparisons</span></label>`;
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'bot-toggle') { setBotsOff(!e.target.checked); if (curView) curView(); } });
   async function api(path, body) {
     if (botsOff()) { if (!body) path += (path.indexOf('?') >= 0 ? '&' : '?') + 'bots=0'; else if (path === '/api/result') body = Object.assign({}, body, { bots: false }); }

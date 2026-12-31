@@ -5,14 +5,16 @@
 
      node tests/daily-bot.js <Username> [--style=normal|careful|aggressive] [--server=https://...]
 
-   The daily robots (run every few hours by .github/workflows/daily-robots.yml):
+   Only RoboRita is scheduled (every few hours by .github/workflows/daily-robots.yml).  The other styles below are kept for experiments
+   with robot-study.js - to run one for real, give it a name that starts with Robo AND add that name to the server's robot list (BOTS setting).
+   Styles:
      RoboRita   --style=normal      bids what the app's own contract helper suggests (game on 25+ points, slam on 33+)
      RoboRandy  --style=careful     bids more conservatively: on about half of the boards he wants 2 extra points before bidding GAME
                                     (the other half he bids like RoboRita), and he needs 36+ for a slam
      RoboWillie --style=aggressive  bids aggressively: he adds distribution points for every singleton, doubleton, void and long suit, always,
                                     even when they are redundant (a void opposite partner's long suit, a singleton king that is
                                     counted twice...), then bids on the inflated total
-   The server knows these names are robots, so everybody can leave them out of their own comparisons.
+   The server knows RoboRita is a robot, so everybody can leave her out of their own comparisons.
 
    TO MAKE A ROBOT BETTER: change chooseContract() (the bidding side) or playBoard() (the card play), then run
         node tests/robot-study.js 300          (plays 300 random boards and prints the average MiniBridge score per style)

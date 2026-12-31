@@ -1,4 +1,4 @@
-name: Daily robots and par
+name: Daily robot and par
 
 # Every 3 hours (UTC).  The robots only play boards they have not finished, so the first run after midnight Eastern plays the new day
 # and the others find nothing to do.  The same run works out "par" for every board that has none yet.
@@ -21,10 +21,6 @@ jobs:
           python-version: '3.12'
       - name: RoboRita (plays what the app's contract helper suggests)
         run: node play/tests/daily-bot.js RoboRita --style=normal
-      - name: RoboRandy (bids more conservatively)
-        run: node play/tests/daily-bot.js RoboRandy --style=careful
-      - name: RoboWillie (bids aggressively, counting distribution points)
-        run: node play/tests/daily-bot.js RoboWillie --style=aggressive
       - name: Work out par for boards that have none
         env:
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
