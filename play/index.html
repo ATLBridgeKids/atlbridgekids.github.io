@@ -7722,7 +7722,7 @@ BQ_LESSONS.basics = {
   const botsOff = () => { const p = store.player(); return p ? !!(p.prefs && p.prefs.hideBots) : !!ls.get('bq.hideBots', false); };
   function setBotsOff(v) { const p = store.player(); if (p) { p.prefs = { hideBots: !!v, t: Date.now() }; store.save(); Q.syncProgress(); } else ls.set('bq.hideBots', !!v); }
   let curView = null;                       // re-draws the results screen on view, when the robot switch is flipped
-  const botBar = () => `<label class="botbar" style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="bot-toggle" ${botsOff() ? '' : 'checked'} style="width:20px;height:20px"> <span>🤖 Include the robot players (RoboRita &amp; RoboRandy) in comparisons</span></label>`;
+  const botBar = () => `<label class="botbar" style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="bot-toggle" ${botsOff() ? '' : 'checked'} style="width:20px;height:20px"> <span>🤖 Include the robot players (RoboRita, RoboRandy &amp; RoboWillie) in comparisons</span></label>`;
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'bot-toggle') { setBotsOff(!e.target.checked); if (curView) curView(); } });
   async function api(path, body) {
     if (botsOff()) { if (!body) path += (path.indexOf('?') >= 0 ? '&' : '?') + 'bots=0'; else if (path === '/api/result') body = Object.assign({}, body, { bots: false }); }

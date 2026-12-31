@@ -23,6 +23,8 @@ jobs:
         run: node play/tests/daily-bot.js RoboRita --style=normal
       - name: RoboRandy (bids more conservatively)
         run: node play/tests/daily-bot.js RoboRandy --style=careful
+      - name: RoboWillie (bids aggressively, counting distribution points)
+        run: node play/tests/daily-bot.js RoboWillie --style=aggressive
       - name: Work out par for boards that have none
         env:
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
