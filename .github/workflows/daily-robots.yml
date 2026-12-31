@@ -11,6 +11,8 @@ jobs:
   robots:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,9 +25,14 @@ jobs:
         run: node play/tests/daily-bot.js RoboRita --style=normal
       - name: RoboRita plays the MiniBridge Plus Daily (bids a real auction first)
         run: node play/tests/daily-bot.js RoboRita --game=plusdaily
+      # "Par" needs the teacher's key to save its answers.  Until the repository secret ADMIN_KEY is added
+      # (Settings > Secrets and variables > Actions > New repository secret, the same word as in Railway),
+      # this step is skipped with a warning instead of making the whole run fail.
+      - name: Par needs the ADMIN_KEY secret
+        if: ${{ env.ADMIN_KEY == '' }}
+        run: echo "::warning title=Par skipped::Add a repository secret named ADMIN_KEY (the same word as in Railway) so par can be worked out for new boards."
       - name: Work out par for boards that have none
-        env:
-          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        if: ${{ env.ADMIN_KEY != '' }}
         run: |
           pip install endplay
           python play/tools/par-fill.py
