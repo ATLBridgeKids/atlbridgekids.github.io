@@ -79,8 +79,8 @@ h1, h2, h3 { margin: 0 0 .4em; line-height: 1.2; }
 }
 
 /* ---------- home / players ---------- */
-.hero { text-align: center; color: #fff; margin: 18px 0 22px; }
-.hero h1 { font-size: 2.6rem; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.hero { text-align: center; color: #fff; margin: 10px 0 12px; }
+.hero h1 { font-size: 2.1rem; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
 .hero p { font-size: 1.15rem; opacity: .92; margin: 0; }
 .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
 .player-card {
@@ -113,33 +113,33 @@ input[type=text] {
 .btn:disabled { opacity: .45; }
 
 /* ---------- lesson map ---------- */
-.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 12px; }
 .lesson-tile {
-  background: #fff; border-radius: var(--radius); padding: 16px 18px; display: flex; gap: 14px; align-items: center;
+  background: #fff; border-radius: 14px; padding: 7px 12px; display: flex; gap: 10px; align-items: center;
   text-align: left; border: 3px solid transparent; box-shadow: 0 3px 10px rgba(0, 0, 0, .12);
 }
 .lesson-tile:not(:disabled):hover { border-color: var(--gold); transform: translateY(-2px); }
 .lesson-tile .ic {
-  font-size: 2rem; width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; background: #eaf5ee; flex: none;
+  font-size: 1.5rem; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: #eaf5ee; flex: none;
 }
 .lesson-tile.defense .ic { background: #e8eefc; }
 .lesson-tile.boss .ic { background: #fdeaea; }
 .lesson-tile .tx { flex: 1; min-width: 0; }
-.lesson-tile .num { font-size: .8rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-.lesson-tile .tt { font-weight: 800; font-size: 1.1rem; }
-.lesson-tile .bl { color: var(--muted); font-size: .9rem; }
-.lesson-tile .gr { text-align: center; min-width: 58px; }
+.lesson-tile .num { font-size: .7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.lesson-tile .tt { font-weight: 800; font-size: 1rem; line-height: 1.2; }
+.lesson-tile .bl { color: var(--muted); font-size: .82rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.lesson-tile .gr { text-align: center; min-width: 46px; }
 .grade-badge {
-  display: inline-grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
-  font-weight: 900; font-size: 1.35rem; color: #fff; background: #9aa3b2;
+  display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  font-weight: 900; font-size: 1.1rem; color: #fff; background: #9aa3b2;
 }
 .grade-A { background: #1f9d55; } .grade-B { background: #2b8ad6; } .grade-C { background: #d99a12; }
 .grade-D { background: #e0702a; } .grade-E { background: #9aa3b2; }
 .stars { color: var(--gold); font-size: .95rem; letter-spacing: 1px; white-space: nowrap; }
 .stars .off { color: #d5d9de; }
-.lt-pct { font-weight: 800; font-size: .85rem; margin-top: 2px; }
-.lt-done { color: #1f7a45; font-weight: 700; font-size: .85rem; margin-top: 3px; }
-.lt-new { color: var(--muted); font-size: .8rem; font-style: italic; margin-top: 3px; }
+.lt-pct { font-weight: 800; font-size: .75rem; margin-top: 0; }
+.lt-done { color: #1f7a45; font-weight: 700; font-size: .78rem; margin-top: 1px; }
+.lt-new { color: var(--muted); font-size: .75rem; font-style: italic; margin-top: 1px; }
 .lesson-tile.done { border-color: #bfe6cc; }
 .lesson-tile.next { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246, 185, 59, .45); }
 button.linkish { background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 800; color: var(--ink, #1d2b3a); text-decoration: underline dotted; cursor: pointer; text-align: left; }
@@ -148,7 +148,7 @@ button.linkish { background: none; border: 0; padding: 4px 2px; font: inherit; f
 .free-play.daily-tile .go { color: #1d6fb3; }
 .soon { opacity: .6; }
 .soon .tt::after { content: " · coming soon"; font-weight: 600; color: var(--muted); font-size: .85rem; }
-.section-title { color: #fff; font-weight: 800; font-size: 1.2rem; margin: 22px 0 10px; }
+.section-title { color: #fff; font-weight: 800; font-size: 1.1rem; margin: 14px 0 6px; }
 
 /* ---------- lesson runner ---------- */
 .lesson-head { display: flex; align-items: center; gap: 14px; color: #fff; margin-bottom: 10px; }
@@ -375,8 +375,8 @@ table.auction4 td { text-align: center; padding: 4px 8px; font-weight: 900; font
 /* duplicate MiniBridge */
 .free-play.dup-tile { background: linear-gradient(90deg, #efe6ff, #fff); border-color: #7c3aed; }
 .free-play.dup-tile .go { color: #6d28d9; }
-.map-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
-.map-filter button { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.4); border-radius: 999px; padding: 7px 16px; font-weight: 800; }
+.map-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.map-filter button { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.4); border-radius: 999px; padding: 4px 12px; font-weight: 800; }
 .map-filter button .n { opacity: .75; font-weight: 700; margin-left: 2px; }
 .map-filter button.sel { background: #fff; color: var(--felt-dark); border-color: #fff; }
 .free-play.home-tile { background: linear-gradient(90deg, #e3f1ff, #fff); border-color: #2563eb; }
@@ -434,13 +434,13 @@ button.card.playable:hover { z-index: 3; }
 
 /* ---------- Free Play: MiniBridge ---------- */
 .free-play {
-  width: 100%; display: flex; align-items: center; gap: 16px; text-align: left; margin: 0 0 18px; padding: 14px 20px;
-  background: linear-gradient(90deg, #fff7e0, #fff); border: 3px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 1.1rem;
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; margin: 0 0 8px; padding: 7px 14px;
+  background: linear-gradient(90deg, #fff7e0, #fff); border: 2px solid var(--gold); border-radius: 14px; box-shadow: var(--shadow); font-size: 1rem;
 }
 .free-play:hover { transform: translateY(-2px); }
-.free-play .ic { font-size: 2.4rem; }
-.free-play .bl { color: var(--muted); font-size: .95rem; }
-.free-play .go { margin-left: auto; font-weight: 900; color: #2a7a3f; font-size: 1.2rem; }
+.free-play .ic { font-size: 1.7rem; }
+.free-play .bl { color: var(--muted); font-size: .85rem; }
+.free-play .go { margin-left: auto; font-weight: 900; color: #2a7a3f; font-size: 1.05rem; }
 .mb-panel { padding: 14px 18px; }
 .mb-top { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
 .mb-top .contract-badge { margin: 0; }
@@ -599,15 +599,15 @@ button, .card { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   .btn.small { padding: 9px 14px; }
 
   /* lesson map */
-  .map { grid-template-columns: 1fr; gap: 10px; }
-  .lesson-tile { padding: 12px; gap: 10px; }
-  .lesson-tile .ic { width: 48px; height: 48px; font-size: 1.6rem; border-radius: 12px; }
-  .lesson-tile .tt { font-size: 1.02rem; }
-  .lesson-tile .bl { font-size: .85rem; }
-  .lesson-tile .gr { min-width: 46px; }
+  .map { grid-template-columns: 1fr; gap: 6px; }
+  .lesson-tile { padding: 6px 10px; gap: 9px; }
+  .lesson-tile .ic { width: 36px; height: 36px; font-size: 1.3rem; border-radius: 10px; }
+  .lesson-tile .tt { font-size: .95rem; }
+  .lesson-tile .bl { font-size: .78rem; }
+  .lesson-tile .gr { min-width: 38px; }
   .lesson-tile .gr:empty { display: none; }
-  .grade-badge { width: 42px; height: 42px; font-size: 1.15rem; }
-  .stars { font-size: .85rem; letter-spacing: 0; }
+  .grade-badge { width: 34px; height: 34px; font-size: 1rem; }
+  .stars { font-size: .75rem; letter-spacing: 0; }
   .section-title { margin: 14px 0 4px; font-size: 1.1rem; }
   .free-play { padding: 12px 14px; gap: 10px; font-size: 1rem; margin-bottom: 12px; }
   .free-play .ic { font-size: 2rem; }
@@ -2480,6 +2480,10 @@ button, .card { touch-action: manipulation; -webkit-tap-highlight-color: transpa
       else if ('HS'.includes(M)) { r = '4' + M; why = `${combNote(h.hcp, partnerHcp)} You have a fit and enough for game.`; }
       else r = null;
     }
+    // Because points are face up, answer with the TOTAL in mind: with enough for game together, a weak hand does not pass (camp's "fewer than 6")...
+    if (r === 'P' && comb >= 25) r = null;
+    // ...and a new suit at the 2-level promises 5 cards (a 4-card suit is only bid at the 1-level)
+    if (r && r.length === 2 && r[0] === '2' && !'NP'.includes(r[1]) && r[1] !== open[1] && L[r[1]] < 5) r = null;
     if (r === null || !legal(r)) return null;                                          // let the general rules decide
     if (!why) why = r === 'P' ? `You have only ${h.hcp} HCP (partner opened ${txt(open)}) — fewer than 6 is not enough to answer.` : `${txt(r)} is the answer from the responding ladder. ${combNote(h.hcp, partnerHcp)}`;
     return { bid: r, why };
@@ -2627,6 +2631,8 @@ window.BQ_COURSE = [
   { id: 'play6', kind: 'play', icon: '🔢', title: 'Card Play 6: Count Out the Hand', short: 'Counting', blurb: 'Follow two whole deals card by card, counting points and cards like a detective.' },
   { id: 'preempts', kind: 'bid', icon: '🚧', title: 'Preempts, Weak Twos & the Strong 2♣', short: 'Preempts', blurb: 'Weak hands with long suits jump high to get in the way.' },
   { id: 'boss2', kind: 'boss', icon: '🏆', title: 'Final Boss 2: Club Hands', short: 'Final Boss 2', blurb: 'Real deals from the Atlanta Duplicate Bridge Club — bid them, declare them, and defend them.' },
+  // ---- Section 3: advancing your strategy ----
+  { id: 'defense5', kind: 'defense', section: 'Section 3 — Advancing Your Strategy', num: 25, icon: '🧮', title: 'Defense 5: Counting as a Defender', short: 'Defend & count', blurb: 'Rule of 11, counting points and suit lengths, and when to keep leading a suit or take your ace.' },
 ];
 
 </script>
@@ -5724,6 +5730,185 @@ BQ_LESSONS.basics = {
 
 </script>
   <script>
+/* Defense 5: Counting as a Defender.  17 graded + challenge.
+   An original lesson in the style of Defense 1-4.  Teaches the RULE OF 11 (partner leads a low card against notrump: 11 minus that card
+   = the number of higher cards in the other three hands), counting the declarer's HCP and suit lengths from the auction, when to keep
+   returning partner's suit, and when to take an ace.
+   ONE deal, followed trick by trick (3NT by South, West leads the ♠2):
+        North (dummy)  ♠ 8 7 3    ♥ K 8 7      ♦ A J 9 7    ♣ T 6 3
+        East  (you)    ♠ Q 5 4    ♥ A J T 6 4  ♦ T 6        ♣ Q 9 7
+        South          ♠ A J 9    ♥ Q 9 3      ♦ K Q 4      ♣ K J 8 2
+        West           ♠ K T 6 2  ♥ 5 2        ♦ 8 5 3 2    ♣ A 5 4
+   Every right answer below was checked with a double-dummy solver: after ♠2 ♠3, only the ♠Q keeps the defense at 5 tricks; returning
+   a spade beats a club / diamond / heart switch; after ♥5 ♥K only the ♥A keeps 5 tricks; and the last spade lead is the only winning lead.
+   tests/defense5-check.js re-derives every number (11 - lead, 40 - HCP, lengths) from the deal and checks every card answer. */
+(function () {
+  const roles = (you) => ({ N: 'Dummy', S: 'Declarer', [you]: 'You', [you === 'E' ? 'W' : 'E']: 'Partner' });
+  const P = (you, leader, play, cards, a, contract, extra) => Object.assign({
+    t: 'pickcard', contract, declarer: 'S',
+    trick: { leader, play, trump: contract[1] === 'N' ? null : contract[1], you, roles: roles(you) }, cards, a,
+    pickLabel: 'Your cards — click the one you play',
+  }, extra);
+  const SUITCLS = { '♠': 's-S', '♥': 's-H', '♦': 's-D', '♣': 's-C' };
+  const col = (s) => s.replace(/[♠♥♦♣]/g, (x) => `<span class="${SUITCLS[x]}">${x}</span>`);
+  const ex = (title, lines, note) => `<div class="ex"><div class="ex-t">${title}</div><div class="hand-text">${col(lines)}</div>${note ? `<div class="muted" style="font-size:.9rem;margin-top:4px">${col(note)}</div>` : ''}</div>`;
+  const seats = (o) => `<div class="example-row seats">${['N', 'W', 'E', 'S'].filter((s) => o[s]).map((s) => `<div class="seat-${s}">${o[s]}</div>`).join('')}</div>`;
+
+  // the whole deal, spades.hearts.diamonds.clubs
+  const DEAL = { N: '873.K87.AJ97.T63', E: 'Q54.AJT64.T6.Q97', S: 'AJ9.Q93.KQ4.KJ82', W: 'KT62.52.8532.A54' };
+  const EAST_AFTER_T2 = '5.AJT64.T6.Q97';             // East has played the ♠Q and the ♠4
+  const EAST_AFTER_T3 = '5.JT64.T6.Q97';              // ...and the ♥A
+
+  BQ_LESSONS.defense5 = {
+    id: 'defense5', icon: '🧮', title: 'Defense 5: Counting as a Defender', _deal: DEAL,
+    steps: [
+      {
+        t: 'teach', title: 'Partner led a low card. What does it tell you?',
+        owl: 'Partner’s lead is a message. The Rule of 11 helps you read it!',
+        html: `<p>Against <b>notrump</b>, partner usually leads the <b>fourth best</b> card of the longest suit — a low card, like the ♠5 from ♠ K J 9 5 3.</p>
+          <p>Here is a trick that turns that low card into <b>real information</b>:</p>
+          <div class="callout c-green" style="font-size:1.1rem"><b>Rule of 11:</b> take <b>11 minus the card partner led</b>. That is how many cards <b>higher</b> than the one led are in the <b>other three hands</b> — dummy, your hand and declarer’s hand.</div>
+          <p>Example: partner leads a <b>fourth-best 5</b>. 11 − 5 = <b>6</b>. So there are <b>six</b> cards higher than the 5 in dummy, your hand and declarer’s hand put together. (Partner has the other three higher cards. That is what “fourth best” means: three cards above it.)</p>
+          <div class="callout">Now <b>subtract what you can see</b>. The leftover number is how many higher cards <b>declarer</b> has.</div>
+          <p class="muted">The rule works only for a <b>fourth-best</b> lead, and mostly against <b>notrump</b>.</p>`,
+      },
+      {
+        t: 'mc', kicker: 'Rule of 11', q: 'Partner leads the ♥6 against 3NT — fourth best. By the Rule of 11, how many hearts HIGHER than the 6 are in dummy, your hand and declarer’s hand together?', layout: 'wide',
+        choices: ['4', '5', '6', '7'], a: 1,
+        why: '11 − 6 = 5. Five hearts higher than the 6 are outside partner’s hand.',
+      },
+      {
+        t: 'mc', kicker: 'Rule of 11', q: 'This time partner leads the ♣4. How many clubs higher than the 4 are in the other three hands?', layout: 'wide',
+        choices: ['5', '6', '7', '9'], a: 2,
+        why: '11 − 4 = 7. A lower lead means MORE higher cards are hiding in the other hands.',
+      },
+      {
+        t: 'teach', title: 'Subtract what you can see',
+        html: `<p>Partner leads a <b>fourth-best 5</b>. 11 − 5 = <b>6</b> higher cards in the other three hands.</p>
+          ${seats({ N: ex('North · Dummy', '♠ J 10 3'), W: ex('West · Partner', '♠ ? ? ? 5', 'leads the ♠5'), E: ex('East · You', '♠ K 8 7') })}
+          <ul><li>Dummy has the <b>J and 10</b> — 2 cards higher than the 5. (The 3 is lower.)</li>
+            <li>You have the <b>K, 8 and 7</b> — 3 cards higher than the 5.</li>
+            <li>2 + 3 = <b>5</b> higher cards that you can see.</li></ul>
+          <div class="callout c-green">6 − 5 = <b>1</b>. Declarer has exactly <b>one</b> card higher than the 5. That is very useful to know!</div>`,
+      },
+      {
+        t: 'mc', kicker: 'Subtract', layout: 'wide',
+        q: 'Partner leads a fourth-best ♠5. Dummy has ♠ J 10 3 and you hold ♠ K 8 7. How many spades HIGHER than the 5 does declarer have?',
+        choices: ['0', '1', '2', '3'], a: 1,
+        why: '11 − 5 = 6 higher cards outside partner’s hand. Dummy shows 2 (J, 10), you hold 3 (K, 8, 7). 6 − 5 = 1.',
+      },
+      {
+        t: 'mc', kicker: 'Does it add up?', layout: 'wide',
+        q: 'Partner leads the ♦8. Dummy has ♦ 9 6 3 and you hold ♦ K J 10 4. By the Rule of 11 only 11 − 8 = 3 higher cards are in the other hands — but you can SEE the 9, K, J and 10. What does that tell you?',
+        choices: ['The 8 was NOT a fourth-best lead — partner has a short suit, or led from the top of a sequence', 'Declarer must have a negative number of cards', 'The Rule of 11 is broken, so ignore it'], a: 0,
+        why: 'You can see 4 higher cards, and 4 is more than 3. So the rule does not fit: partner did not lead fourth best (maybe a singleton, a doubleton, or the top of touching cards). A good defender notices when the numbers do NOT add up.',
+      },
+      {
+        t: 'teach', title: 'Our deal: you are East, defending 3NT',
+        html: `<p>South opened <b>1NT</b> (15–17 points). North invited with <b>2NT</b> (about 8–9), and South accepted with <b>3NT</b>. Partner (West) leads the <b>♠2</b>. Dummy comes down:</p>
+          ${seats({ N: ex('North · Dummy', '♠ 8 7 3<br>♥ K 8 7<br>♦ A J 9 7<br>♣ 10 6 3', '8 HCP'), E: ex('East · You', '♠ Q 5 4<br>♥ A J 10 6 4<br>♦ 10 6<br>♣ Q 9 7', '9 HCP') })}
+          <p>South needs <b>9 tricks</b> to make 3NT. So how many do <b>you</b> need to set it?</p>`,
+      },
+      {
+        t: 'mc', kicker: 'Count the tricks you need', q: 'South needs 9 tricks to make 3NT. How many tricks must the defenders win to SET the contract?', layout: 'wide',
+        choices: ['3', '4', '5', '6'], a: 2,
+        why: 'There are 13 tricks. If declarer takes 8 or fewer, 3NT is down. 13 − 8 = 5 tricks for the defense.',
+      },
+      {
+        t: 'mc', kicker: 'Count the points', q: 'There are 40 HCP in the deck. Dummy has 8 and you have 9. How many HCP do declarer and partner have TOGETHER?', layout: 'wide',
+        choices: ['21', '23', '25', '31'], a: 1,
+        why: '40 − 8 − 9 = 23 points are split between declarer and partner.',
+      },
+      {
+        t: 'mc', kicker: 'Count the points', layout: 'wide',
+        q: 'Declarer opened 1NT, which shows 15 to 17 HCP. Declarer and partner share 23. How many HCP does partner have?',
+        choices: ['6 to 8', '9 to 11', '3 to 5', 'Exactly 7'], a: 0,
+        whyWrong: { 3: 'Partner could have 6, 7 or 8. We can only say the range.' },
+        why: '23 − 17 = 6, and 23 − 15 = 8. Partner has between 6 and 8 HCP — plenty to have a high card or two in spades!',
+      },
+      {
+        t: 'mc', kicker: 'Rule of 11', layout: 'wide',
+        q: 'Partner leads the ♠2 — fourth best. How many spades higher than the 2 are in dummy, your hand and declarer’s hand together?',
+        choices: ['7', '8', '9', '11'], a: 2,
+        why: '11 − 2 = 9. Nine spades are outside partner’s hand.',
+      },
+      {
+        t: 'mc', kicker: 'Subtract', layout: 'wide',
+        q: 'Dummy has ♠ 8 7 3 and you hold ♠ Q 5 4. Everything in those two hands is higher than the 2, so you can see 6 of the 9. How many spades does declarer have?',
+        choices: ['2', '3', '4', '5'], a: 1,
+        why: '9 − 6 = 3. Declarer has three spades — and since the 2 is the lowest card of all, every one of them is higher.',
+      },
+      {
+        t: 'mc', kicker: 'Count the suit', layout: 'wide',
+        q: 'Declarer has 3 spades, dummy has 3 and you have 3. A suit has 13 cards. How many spades does PARTNER have?',
+        choices: ['3', '4', '5', '6'], a: 1,
+        why: '13 − 3 − 3 − 3 = 4. Partner has exactly four spades, so the ♠2 really was a fourth-best lead.',
+      },
+      P('E', 'W', ['S2', 'S3'], DEAL.E, ['SQ'], '3N', {
+        kicker: 'Trick 1 · Third hand', q: 'Partner leads the ♠2 and dummy plays the ♠3. Which card do you play?',
+        dummyCards: '87.K87.AJ97.T63', dummyLabel: 'Dummy (North) — after the ♠3',
+        whyWrong: { S4: 'If you play low, declarer’s cheap ♠9 wins the trick and your queen never gets to do anything. The defense ends up a full trick short.', S5: 'If you play low, declarer’s cheap ♠9 wins the trick and your queen never gets to do anything. The defense ends up a full trick short.' },
+        why: 'Third hand HIGH. Dummy’s 3 cannot beat your ♠Q, so it wins the trick. Declarer plays low (the ♠9) and keeps the ♠A and ♠J.',
+      }),
+      {
+        t: 'mc', kicker: 'Trick 2 · You are on lead', layout: 'wide',
+        q: 'Your ♠Q won, and declarer played the ♠9. Now it is YOUR lead. What do you do?',
+        choices: ['Return partner’s suit: lead a low spade', 'Switch to a club', 'Switch to a diamond', 'Switch to a low heart'], a: 0,
+        whyWrong: { 1: 'Switching gives up on the suit partner chose. You know partner has four spades, and declarer only three — spades are where your side’s tricks are.', 2: 'Switching gives up on the suit partner chose. You know partner has four spades, and declarer only three.', 3: 'Leading a low heart before you cash your ace throws away your best card for nothing.' },
+        why: 'Return partner’s suit! You counted: partner started with four spades and declarer with three. With two cards left, lead the <b>top one</b>: the ♠5. Declarer plays the ♠J and partner’s ♠K wins the trick.',
+      },
+      {
+        t: 'mc', kicker: 'Partner showed the ♠K', layout: 'wide',
+        q: 'Partner’s ♠K just won a trick. We worked out that partner has 6 to 8 HCP in all. Partner has shown 3 so far. Could partner ALSO hold the ♣A (4 more points)?',
+        choices: ['Yes — 3 + 4 = 7, which is inside 6 to 8', 'No — partner would have too many points', 'Only if partner has no other honors'], a: 0,
+        why: '3 + 4 = 7. That is inside 6 to 8, so partner can have an ace too. (Two aces and the king would be 11 — too many.) Keep that in mind: partner may have a side-suit ace.',
+      },
+      P('E', 'W', ['H5', 'HK'], EAST_AFTER_T2, ['HA'], '3N', {
+        kicker: 'Trick 3 · Take your ace', q: 'Partner wins the ♠K and switches to the ♥5. Dummy plays the ♥K. You hold ♥ A J 10 6 4. Which card do you play?',
+        dummyCards: '8.87.AJ97.T63', dummyLabel: 'Dummy (North) — after the ♥K',
+        whyWrong: { H4: 'If you duck, dummy’s ♥K wins and becomes a FREE trick for declarer — a trick that declarer could never take if your ace captured it.', H6: 'If you duck, dummy’s ♥K wins and becomes a FREE trick for declarer — a trick that declarer could never take if your ace captured it.', HJ: 'Your jack cannot beat the king!', HT: 'Your ten cannot beat the king!' },
+        why: 'Take the ace! It captures dummy’s ♥K. When the ace can eat a high card, take it. (This is not a hold-up: dummy’s hearts are not a long suit that declarer needs to build.)',
+      }),
+      {
+        t: 'mc', kicker: 'Count declarer’s spades', layout: 'wide',
+        q: 'Remember: declarer started with 3 spades (A, J and 9). So far declarer has played the ♠9 and the ♠J. How many spades does declarer have LEFT?',
+        choices: ['0', '1', '2', '3'], a: 1,
+        why: '3 − 2 = 1. Declarer has just ONE spade left — it must be the ♠A.',
+      },
+      {
+        t: 'lead', kicker: 'Trick 4 · You are on lead', contract: '3N', declarer: 'S', suitHalf: false,
+        q: 'You won the ♥A, so it is your lead. Declarer has only one spade left — the ♠A. Which card do you lead?',
+        cards: EAST_AFTER_T3, a: ['S5'], pickLabel: 'Your hand (East) — click the card you lead',
+        whyWrong: { HJ: 'Hearts are not your suit. Declarer’s ♠A is the only thing standing between partner and the spade winners — go and get it!', CQ: 'Do not start a new suit. Keep the pressure on spades!', D6: 'Do not start a new suit. Keep the pressure on spades!' },
+        why: 'Lead the ♠5. Declarer’s only spade is the ♠A, so it has to win — and then partner’s ♠10 is the highest spade left! Counting told you exactly how many rounds it would take.',
+        deal: DEAL, dealNote: 'Declarer’s ♠A wins, but partner’s ♠10 and the tricks you already took (♠Q, ♥A, partner’s ♠K) add up. The defense takes 5 tricks, and 3NT is <b>down one</b>.',
+      },
+      {
+        t: 'mc', kicker: 'Keeping score', layout: 'wide',
+        q: 'So far your side has won three tricks: your ♠Q, partner’s ♠K and your ♥A. You need 5 tricks to set 3NT. How many MORE tricks do you need?',
+        choices: ['1', '2', '3', '4'], a: 1,
+        why: '5 − 3 = 2. Always keep a running count of the tricks you have and the tricks you still need.',
+      },
+      {
+        t: 'mc', kicker: 'When to use it', layout: 'wide',
+        q: 'Which of these is the BEST time to use the Rule of 11?',
+        choices: ['Partner leads a low card against a notrump contract', 'Partner leads the ace of a suit against a trump contract', 'Declarer leads a low card from dummy', 'Partner leads a singleton'], a: 0,
+        whyWrong: { 1: 'An ace lead is a top card, not a fourth-best card.', 2: 'The Rule of 11 is about partner’s lead.', 3: 'A singleton is not a fourth-best lead — the numbers will not add up.' },
+        why: 'Partner’s low lead against NT is the classic time: it is usually the fourth-best card from a long suit, so 11 minus the card tells you how many higher cards are in the other three hands.',
+      },
+      {
+        t: 'mc', challenge: true, layout: 'wide',
+        challengeNote: 'Use the Rule of 11 to find out how long declarer’s suit is!',
+        q: 'Partner leads the ♦3 against 3NT, fourth best. Dummy has ♦ 8 6 5 2 and you hold ♦ A J 9. Counting 11 − 3 = 8 higher cards outside partner’s hand, how many diamonds does DECLARER have in all?',
+        choices: ['1', '2', '3', '4'], a: 1,
+        why: 'You see 8, 6, 5 (3 cards above the 3) in dummy and A, J, 9 (3 more) in your hand: 6 of the 8. Declarer has the other 2 higher cards. The only lower card is the ♦2, which dummy holds — so declarer has no small diamonds at all: exactly <b>two</b> diamonds. (Check: partner 4 + dummy 4 + you 3 + declarer 2 = 13.)',
+      },
+    ],
+  };
+})();
+
+</script>
+  <script>
 /* Card Play 6: Count Out the Hand.  20 graded + challenge.
    An original lesson: two made-up deals, followed card by card.
      Deal 1 (4♠)  — count POINTS: West passed as dealer, then shows up with 10 HCP, so East has the ♠Q.
@@ -6625,7 +6810,7 @@ BQ_LESSONS.basics = {
       if (filter !== 'all' && c.kind !== filter) return '';                    // Basics and the Final Bosses show under "All lessons" only
       const L = LESSONS[c.id];
       const isDef = c.kind === 'defense', isBoss = c.kind === 'boss';
-      const label = isBoss ? 'Final Boss' : `Lesson ${idx} · ${KIND[c.kind] || ''}`;
+      const label = isBoss ? 'Final Boss' : `Lesson ${c.num != null ? c.num : idx} · ${KIND[c.kind] || ''}`;
       const r = p.results && p.results[c.id];
       const best = r && r.best;
       const gr = best ? `<span class="grade-badge ${gradeCls(best.grade)}">${best.grade}</span><div>${starsHTML(best.stars)}</div>${best.pct != null ? `<div class="lt-pct">${best.pct}%</div>` : ''}${best.challenge ? '<div title="Challenge solved">🏆</div>' : ''}` : '';
@@ -6637,6 +6822,7 @@ BQ_LESSONS.basics = {
     render(`<div class="wrap">
       <div class="hero"><h1>${p.avatar} ${esc(p.name)}’s Quest Map</h1><p>Pick a lesson. Each one takes about 10–15 minutes and ends with a ⭐ Challenge!</p><p class="map-progress">✅ <b>${doneN} of ${playable.length}</b> lessons done${nextC ? ` · 👉 Next up: <b>${fmt(nextC.title)}</b>` : ' — you did them all! 🎉'}</p></div>
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate && window.BQ_MINI.daily ? '<button class="free-play daily-tile" id="daily-play"><span class="ic">📅</span><span><b>Daily 4-Board Challenge</b><br><span class="bl">4 new boards every day, the same for everyone — new ones at midnight!</span></span><span class="go">Play ▶</span></button>' : ''}
+      ${window.BQ_MINI && window.BQ_MINI.hasDuplicate && window.BQ_MINI.plusdaily ? '<button class="free-play daily-tile" id="plusdaily-play"><span class="ic">➕</span><span><b>MiniBridge Plus Daily</b><br><span class="bl">4 boards a day where you bid first — then play or defend. Same for everyone!</span></span><span class="go">Play ▶</span></button>' : ''}
       ${window.BQ_MINI && window.BQ_MINI.hasDuplicate ? '<button class="free-play dup-tile" id="dup-play"><span class="ic">🏆</span><span><b>Duplicate MiniBridge</b><br><span class="bl">Play the same deals as everyone else and see how you compare!</span></span><span class="go">Play ▶</span></button>' : ''}
       <button class="free-play home-tile" id="home-score"><span class="ic">🏠</span><span><b>Score a game at home</b><br><span class="bl">Rubber bridge or Chicago — keeps score for your 4-person game and tracks dealer &amp; vulnerability.</span></span><span class="go">Open ▶</span></button>
       <div class="map-filter" role="group" aria-label="Show lessons">${FILTERS.map(([k, label]) => `<button data-f="${k}" class="${k === filter ? 'sel' : ''}">${label}${k === 'all' ? '' : ` <span class="n">${COURSE.filter((c) => c.kind === k).length}</span>`}</button>`).join('')}</div>
@@ -6651,6 +6837,8 @@ BQ_LESSONS.basics = {
 
     const dailyTile = document.getElementById('daily-play');
     if (dailyTile) dailyTile.onclick = () => window.BQ_MINI.daily();
+    const plusDailyTile = document.getElementById('plusdaily-play');
+    if (plusDailyTile) plusDailyTile.onclick = () => window.BQ_MINI.plusdaily();
     const dupTile = document.getElementById('dup-play');
     if (dupTile) dupTile.onclick = () => window.BQ_MINI.duplicate();
   }
@@ -7416,6 +7604,7 @@ BQ_LESSONS.basics = {
   // boot after every script (including Free Play) has loaded
   window.addEventListener('DOMContentLoaded', () => {
     if (location.hash === '#daily' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
+    if (location.hash === '#plusdaily' && window.BQ_MINI && window.BQ_MINI.plusdaily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.plusdaily(); return; }
     if (location.hash === '#challenge' && window.BQ_MINI && window.BQ_MINI.daily) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ } window.BQ_MINI.daily(); return; }
     if (store.player()) showMap(); else showHome();
   });
@@ -7464,7 +7653,7 @@ BQ_LESSONS.basics = {
     const ss = G && G.plus ? S.plusSession : S.session, dup = G && G.dup;
     return `<div class="lesson-head">
       <button class="chip-btn" id="mb-quit" title="${dup ? 'Leave this board' : 'Back to the map'}">✕</button>
-      <div class="title">${dup ? (dup.game === 'daily' ? `📅 <span class="lbl-long">Daily · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : G && G.plus ? '➕ <span class="lbl-long">Free Play: </span>MiniBridge Plus' : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
+      <div class="title">${dup ? (isDG(dup.game) ? `${dup.game === 'plusdaily' ? '➕' : '📅'} <span class="lbl-long">${dup.game === 'plusdaily' ? 'Plus Daily' : 'Daily'} · </span>Board ${dup.number} of ${dup.total}` : `🏆 <span class="lbl-long">Duplicate · </span>Board ${dup.number}`) : G && G.plus ? '➕ <span class="lbl-long">Free Play: </span>MiniBridge Plus' : '🎲 <span class="lbl-long">Free Play: </span>MiniBridge'}</div>
       <div class="head-gap" style="flex:1"></div>
       ${dup ? `<div class="score-pill" title="Your username">👤 ${esc(dup.user)}</div>` : `<div class="score-pill" title="Points this session">You ${ss.us} · Them ${ss.them}</div>`}
       ${extra || ''}
@@ -7473,7 +7662,7 @@ BQ_LESSONS.basics = {
   function wireQuit() {
     document.getElementById('mb-quit').onclick = () => {
       const dup = G && G.dup;
-      const leave = () => { Q.setBusy(false); if (G) G.left = true; if (dup) (dup.game === 'daily' ? dailyHome() : dupHome()); else Q.showMap(); };
+      const leave = () => { Q.setBusy(false); if (G) G.left = true; if (dup) (isDG(dup.game) ? dailyHome() : dupHome()); else Q.showMap(); };
       if (G && G.st && G.st.history.length < 13) Q.askConfirm(dup ? 'Leave this board? You will get the same board again next time.' : 'Leave this hand?', 'Leave', leave);
       else if (dup && !G.done) Q.askConfirm('Leave this board? You will get the same board again next time.', 'Leave', leave);
       else leave();
@@ -7506,7 +7695,7 @@ BQ_LESSONS.basics = {
     const weDeclare = G.side === 'NS';
     Q.render(`<div class="wrap">${header()}
       <div class="panel">
-        <h2>${dup ? (dup.game === 'daily' ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
+        <h2>${dup ? (isDG(dup.game) ? `📅 Daily board ${dup.number} of ${dup.total} — everyone plays these same cards today` : `🏆 Board ${dup.number} — everyone plays these same cards`) : `🃏 New hand — ${SEATNAME[dealer]} dealt`}</h2>
         ${dup ? '<p>Count your own HCP. Online, the other players’ points are kept <b>private</b>.</p>' : '<p>Everyone counts their HCP and says it out loud, starting with the dealer:</p>'}
         ${dup ? '' : `<div class="row" style="gap:10px;margin-bottom:10px">${order.map((x) => `<div class="call ${x === 'S' ? 'you' : ''}" style="padding:8px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)"><div class="who">${SEATNAME[x]}${x === 'S' ? ' (you)' : x === 'N' ? ' (partner)' : ''}</div><div class="b">${m.hcp[x]} HCP</div></div>`).join('')}</div>`}
         <div class="callout ${weDeclare ? 'c-green' : 'blue'}">${dup ? '' : `North-South have <b>${ns}</b> · East-West have <b>${ew}</b>.<br>`}
@@ -7514,7 +7703,7 @@ BQ_LESSONS.basics = {
             : `East-West have more, so they declare: <b>${SEATNAME[m.declarer]}</b> is declarer. You and partner (North) are the <b>defenders</b> — try to set them!`}</div>
         <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
         <div class="next-row" style="justify-content:space-between">
-          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${dup.game === 'daily' ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
+          <div class="row">${dup ? `<span class="muted">🚫🦉 No hints ${isDG(dup.game) ? 'in the challenge' : 'in duplicate'} — you are on your own!</span>` : `<label class="muted"><input type="checkbox" id="mb-declare" ${S.mode === 'declare' ? 'checked' : ''}> Give my side the stronger cards (declare every hand)</label>`}</div>
           <button class="btn green" id="mb-go">${weDeclare ? 'See dummy & choose the contract ▶' : 'Start the play ▶'}</button>
         </div>
       </div></div>`);
@@ -7574,7 +7763,7 @@ BQ_LESSONS.basics = {
     G.contract = contract;
     // Free Play and the daily challenge use the smarter defenders (everyone's HCP is announced at the table).  The ordinary
     // Duplicate game keeps the original defenders so results already on the server stay comparable.
-    const smartDef = !G.dup || G.dup.game === 'daily';
+    const smartDef = !G.dup || isDG(G.dup.game);
     G.st = P.newPlay(G.hands, contract, G.m.declarer, smartDef ? (G.dup ? { smart: true, mini: true } : { smart: true, signals: G.side === 'EW', hcp: G.m.hcp }) : null);
     G.lastTrick = null;
     Q.setBusy(true);
@@ -7668,7 +7857,7 @@ BQ_LESSONS.basics = {
   /* ---------------- result ---------------- */
   function finish() {
     Q.setBusy(false);
-    if (G.dup) return G.dup.game === 'daily' ? dailyFinish() : dupFinish();
+    if (G.dup) return isDG(G.dup.game) ? dailyFinish() : dupFinish();
     const st = G.st, m = G.m, c = G.contract;
     const tricks = st.tricks[G.side];
     const sc = P.miniScore(c, tricks);
@@ -7733,7 +7922,7 @@ BQ_LESSONS.basics = {
     } catch (e) { const err = new Error('Can’t reach the duplicate server. Check your internet connection and try again.'); err.offline = true; throw err; }
     finally { clearTimeout(timer); }
     let data = null; try { data = await r.json(); } catch (e) { /* not JSON */ }
-    if (!r.ok) throw new Error((data && data.error) || `The duplicate server had a problem (${r.status}).`);
+    if (!r.ok) { const err = new Error((data && data.error) || `The duplicate server had a problem (${r.status}).`); err.status = r.status; throw err; }
     return data;
   }
   const dupUser = () => ls.get('bq.dupUser', '');
@@ -7743,9 +7932,16 @@ BQ_LESSONS.basics = {
     const d = tricks - (+contract[0] + 6);
     return d === 0 ? 'made' : d > 0 ? `made +${d}` : `down ${-d}`;
   }
-  const parCell = (p) => (p ? p.score : '—');
+  // par is shown from North-South's point of view (our side), so East-West boards show the defenders' best hope as a minus
+  const parCell = (p) => (p ? (p.side === 'EW' ? -p.score : p.score) : '—');
   // "Par": the best score for the declarer if every card were face up and everyone played perfectly (worked out by the server)
-  function parHTML(par, you) {
+  function parHTML(par, you, plus) {
+    if (par && par.side) {                                       // MiniBridge Plus: par belongs to the side that had the auction
+      const ns = par.side === 'NS', target = ns ? par.score : -par.score;
+      let cmp = '';
+      if (you && typeof you.score === 'number') { const d = you.score - target; cmp = d === 0 ? ' 🎉 <b>You scored exactly par!</b>' : d > 0 ? ' 🌟 <b>You beat par!</b>' : ` You were <b>${-d}</b> below par.`; }
+      return `<div class="callout blue">🎯 <b>Par: ${target}</b> for North-South — ${ns ? 'your side' : 'East-West'} could make ${bidHTML(par.contract)} by ${SEATNAME[par.declarer]} (${par.tricks} tricks)${ns ? '' : ', so the best defence holds them to that'}. <span class="muted">Best possible with all four hands face up and perfect play.</span>${cmp}</div>`;
+    }
     if (!par) return '<div class="callout">🎯 <b>Par</b> for this board is still being worked out — look again a little later.</div>';
     let cmp = '';
     if (you && typeof you.score === 'number') { const d = you.score - par.score; cmp = d === 0 ? ' 🎉 <b>You scored exactly par!</b>' : d > 0 ? ' 🌟 <b>You beat par</b> — the robot defenders slipped!' : ` You were <b>${-d}</b> below par.`; }
@@ -7847,7 +8043,7 @@ BQ_LESSONS.basics = {
   }
   function showBoard(view, opts = {}) {
     const b = view.board, n = view.results.length;
-    curView = async () => { try { showBoard(await api(`/api/board/${b.id}?user=${encodeURIComponent(opts.daily ? dailyUser() : dupUser())}${opts.daily ? '&game=daily' : ''}`), opts); } catch (e) { toast(esc(e.message)); } };
+    curView = async () => { try { showBoard(await api(`/api/board/${b.id}?user=${encodeURIComponent(opts.daily ? dailyUser() : dupUser())}${opts.daily ? '&game=' + dGame : ''}`), opts); } catch (e) { toast(esc(e.message)); } };
     const y = view.you || { contract: (view.results[0] || {}).contract || '1N', pub: true };
     const handsStr = Object.fromEntries(P.SEATS.map((s) => [s, P.handString(P.sortHand(b.hands[s]))]));
     Q.render(`<div class="wrap">${opts.daily ? dailyHead('Board ' + b.number) : dupHead('Board ' + b.number)}
@@ -7860,11 +8056,12 @@ BQ_LESSONS.basics = {
           : `<div class="dup-big">${y.pct}%</div><div class="line"><b>${ordinal(y.rank)}</b> of ${n} players on this board</div>`}
         ${resultsTable(view.results)}
         ${parHTML(b.par, view.you)}
+        ${b.plus ? `<div class="callout">➕ <b>${b.plus.side === 'NS' ? 'North-South' : 'East-West'}</b> had the auction on this board (${SEATNAME[b.plus.opener]} opened). Scores are always counted for North-South.</div>` : ''}
         ${view.summary && view.summary.pct !== null ? `<div class="line" style="margin-top:10px">Your running total: <b>${view.summary.pct}%</b> over ${view.summary.compared} board${view.summary.compared > 1 ? 's' : ''}</div>` : ''}
         ${botBar()}
         ${opts.daily ? dailyButtons() : dupButtons()}
         <div class="q-kicker" style="margin-top:14px">👀 All four hands</div>
-        <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: 'S' })}</div>
+        <div style="display:flex;justify-content:center">${Q.dealHTML(handsStr, { you: 'S', contract: y.contract, declarer: y.declarer || (view.results.find((x) => x.declarer) || {}).declarer || 'S' })}</div>
       </div></div>`);
     if (opts.daily) wireDaily(opts.back); else wireDup(opts.back);
   }
@@ -7893,17 +8090,22 @@ BQ_LESSONS.basics = {
     } catch (e) { dupHome(dupError(e)); }
   }
   /* ---------- Duplicate MiniBridge: everyone's results, filterable by date ---------- */
-  const dupRangeGet = () => { const r = ls.get('bq.dupRange', null); return r && typeof r.range === 'string' ? r : { range: 'all', n: 3 }; };
+  const dupRangeGet = () => ({ range: 'today', n: 3 });            // leaderboards always open on Today
+  // today's date in the yyyy-mm-dd form a date box wants (the browser's own clock; the server stops anything in the future)
+  const todayISO = () => new Date().toLocaleDateString('en-CA');
+  const isoToDay = (iso) => +String(iso).replace(/-/g, '');
+  const dayToISO = (id) => { const t = String(id); return t.slice(0, 4) + '-' + t.slice(4, 6) + '-' + t.slice(6, 8); };
   const rangeBarHTML = (r) => DL_RANGES.map(([k, label]) => `<button class="btn small ${r.range === k ? '' : 'ghost'}" data-r="${k}">${label}</button>`).join('')
-    + `<select id="rg-months" class="btn small ${r.range === 'months' ? '' : 'ghost'}" style="padding:6px 8px" aria-label="Last months">${r.range === 'months' ? '' : '<option value="" selected disabled>Last … months</option>'}${[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((n) => `<option value="${n}" ${r.range === 'months' && r.n === n ? 'selected' : ''}>Last ${n} month${n === 1 ? '' : 's'}</option>`).join('')}</select>`;
+    + `<select id="rg-months" class="btn small ${r.range === 'months' ? '' : 'ghost'}" style="padding:6px 8px" aria-label="Last months">${r.range === 'months' ? '' : '<option value="" selected disabled>Last … months</option>'}${[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((n) => `<option value="${n}" ${r.range === 'months' && r.n === n ? 'selected' : ''}>Last ${n} month${n === 1 ? '' : 's'}</option>`).join('')}</select>`
+    + `<label class="btn small ${r.range === 'day' ? '' : 'ghost'}" style="display:inline-flex;gap:6px;align-items:center;padding:4px 8px">📆 <input type="date" id="rg-date" max="${todayISO()}" min="2026-12-01" value="${r.range === 'day' ? dayToISO(r.n) : ''}" aria-label="Pick a date" style="border:0;background:transparent;font:inherit"></label>`;
   const wireRangeBar = (r, go) => {
-    document.querySelectorAll('#rg-bar [data-r]').forEach((b) => (b.onclick = () => go({ range: b.dataset.r, n: r.n || 3 })));
+    document.querySelectorAll('#rg-bar [data-r]').forEach((b) => (b.onclick = () => go({ range: b.dataset.r, n: r.range === 'months' ? r.n : 3 })));
     const m = document.getElementById('rg-months'); if (m) m.onchange = (e) => go({ range: 'months', n: +e.target.value });
+    const d = document.getElementById('rg-date'); if (d) d.onchange = (e) => { if (e.target.value) go({ range: 'day', n: isoToDay(e.target.value) }); };
   };
   async function dupLeaders(rng) {
     curView = () => dupLeaders(rng);
     const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser().toLowerCase();
-    ls.set('bq.dupRange', r);
     Q.render(`<div class="wrap">${dupHead('Leaderboard')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup();
     try {
       const d = await api('/api/mini/leaders?' + dailyRangeQuery(r));
@@ -7911,7 +8113,7 @@ BQ_LESSONS.basics = {
         <div class="panel">
           <h2>🏅 Duplicate MiniBridge leaderboard</h2>
           <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
-          <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || r.range === 'today' ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. <b>Avg %</b> is the average of a player’s matchpoint percentages on the boards they finished in this time period. Tap a name to see all of their results.</p>
+          <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || oneDay(r) ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. <b>Avg %</b> is the average of a player’s matchpoint percentages on the boards they finished in this time period. Tap a name to see all of their results.</p>
           ${d.players.length ? `<div class="scroll-grid"><table class="scores"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Boards</th></tr>
             ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${p.avgPct === null ? '—' : i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.bot ? ' 🤖' : ''}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${pctText(p.avgPct)}</b></td><td>${p.boards}</td></tr>`).join('')}</table></div>`
             : '<p>Nobody has finished a board in this time period yet.</p>'}
@@ -7924,8 +8126,7 @@ BQ_LESSONS.basics = {
   }
   async function dupPlayer(name, rng) {
     curView = () => dupPlayer(name, rng);
-    const r = rng && rng.range ? rng : dupRangeGet(), me = dupUser();
-    ls.set('bq.dupRange', r);
+    const r0 = rng && rng.range ? rng : dupRangeGet(), r = oneDay(r0) ? { range: 'all', n: 3 } : r0, me = dupUser();
     Q.render(`<div class="wrap">${dupHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDup(() => dupLeaders(r));
     try {
       const d = await api('/api/mini/player/' + encodeURIComponent(name) + '?' + dailyRangeQuery(r)), s = d.summary;
@@ -7936,7 +8137,7 @@ BQ_LESSONS.basics = {
         <h2>📋 ${esc(d.user)}</h2>
         <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
         <div class="callout c-green"><b>${s.avgPct === null ? '—' : s.avgPct + '%'}</b> average over <b>${s.boards}</b> board${s.boards === 1 ? '' : 's'}${s.compared < s.boards ? ` (${s.compared} compared with other players)` : ''} in <b>${dailyRangeName(r)}</b>${s.compared && s.top ? ` · matchpoints ${s.mp} of ${s.top} (${s.pct}%)` : ''}</div>
-        ${d.days.length ? `<div class="row" style="gap:14px;margin:4px 0 6px"><span><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#257de0" stroke-width="3"/></svg> <b>${esc(d.user)}</b>, average per day</span><span class="muted"><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#8a8f98" stroke-width="2" stroke-dasharray="5 4"/></svg> Everyone’s average</span></div>${dailyChartSVG(ser, mkPts(d.field).map((p) => Object.assign(p, { tip: 'Everyone’s average: ' + p.tip })))}` : ''}
+        ${d.days.length ? `<div class="row" style="gap:14px;margin:4px 0 6px"><span><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#257de0" stroke-width="3"/></svg> <b>${esc(d.user)}</b>, average per day</span></div>${dailyChartSVG(ser, mkPts(d.field).map((p) => Object.assign(p, { tip: 'Everyone’s average: ' + p.tip })))}` : ''}
         ${d.boards.length ? `<p class="muted" style="margin:10px 0 4px">Tap a board you have played to see all four hands and everyone’s results.</p>
           <div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Played</th><th>Board</th><th>Contract</th><th>Result</th><th>Score</th><th>Players</th><th>MP %</th></tr>
           ${d.boards.map((b) => `<tr data-id="${b.id}"><td class="nm">${dayLabel(b.day, multiYear || all)}</td><td><b>${b.number}</b></td><td>${bidHTML(b.contract)}</td><td>${resultWord(b.contract, b.tricks)}</td><td>${b.score}</td><td>${b.players}</td><td>${b.pct === null ? '—' : `${b.pct}% <span class="muted">(${ordinal(b.rank)})</span>`}</td></tr>`).join('')}</table></div>`
@@ -7959,10 +8160,13 @@ BQ_LESSONS.basics = {
      you have finished all 4.  Once the day is over, that day's standings are public ("Yesterday's standings").
      ===================================================================================================== */
   const DAILY_TOTAL = 4;
+  let dGame = 'daily';                                              // 'daily' or 'plusdaily' (MiniBridge Plus Daily: you bid first)
+  const isDG = (g) => g === 'daily' || g === 'plusdaily';
+  const dailyName = () => (dGame === 'plusdaily' ? 'MiniBridge Plus Daily' : 'Daily 4-Board Challenge');
   const dailyKey = () => { const p = player(); return p ? p.id : '_'; };
   const dailyUser = () => { const m = ls.get('bq.dailyUsers', {}), u = m && m[dailyKey()]; return typeof u === 'string' && USER_RE.test(u) ? u : ''; };
   const setDailyUser = (u) => { const m = ls.get('bq.dailyUsers', {}) || {}; m[dailyKey()] = u; ls.set('bq.dailyUsers', m); };
-  const dailyHead = (title) => `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">📅 ${title}</div></div>`;
+  const dailyHead = (title) => `<div class="lesson-head"><button class="chip-btn" id="dup-back" title="Back">✕</button><div class="title">${dGame === 'plusdaily' ? '➕' : '📅'} ${title}</div></div>`;
   const dailyButtons = (skip) => `<div class="row dup-btns">
       ${skip === 'home' ? '' : '<button class="btn green" id="dl-home">📅 Daily home</button>'}
       ${skip === 'mine' ? '' : '<button class="btn ghost" id="dl-mine">📋 My results</button>'}
@@ -7978,17 +8182,19 @@ BQ_LESSONS.basics = {
   const dailyDate = (id) => { const s = String(id), d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12)); return d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }); };
   async function dailyHome(note, editName) {
     Q.setBusy(false); G = null;
-    let stat = null; try { stat = await api('/api/daily/status'); } catch (e) { /* offline: the server will say so when you try to play */ }
+    let stat = null; try { stat = await api('/api/daily/status?game=' + dGame); } catch (e) { /* offline: the server will say so when you try to play */ }
     const p = player(), saved = dailyUser(), asking = !saved || editName;
     const guess = saved || ((p && p.name) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || dupUser();
     const who = stat && stat.entrants && stat.entrants.length
       ? `<p style="margin:6px 0"><b>${stat.total}</b> player${stat.total === 1 ? '' : 's'} today · <b>${stat.completed}</b> finished all ${stat.boards}</p>
          <div class="row" style="gap:8px">${stat.entrants.map((e) => `<span style="background:${e.finished >= stat.boards ? '#e3f7ea' : '#fff'};border:2px solid ${e.finished >= stat.boards ? '#1f9d55' : 'var(--line)'};border-radius:999px;padding:5px 12px;font-weight:700${e.user.toLowerCase() === saved.toLowerCase() ? ';box-shadow:0 0 0 3px #f6b93b' : ''}">${e.finished >= stat.boards ? '✅ ' : ''}${esc(e.user)} <span class="muted" style="font-weight:600">${e.finished}/${stat.boards}</span></span>`).join('')}</div>`
       : '<p class="muted">Nobody has played today yet — be the first!</p>';
-    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}
+    Q.render(`<div class="wrap">${dailyHead(dailyName())}
       <div class="panel">
-        <h2>📅 Daily 4-Board Challenge</h2>
-        <p><b>4 boards</b> — the <b>same 4 deals</b> for every player today. You are always the declarer, and the robots defend. Your score on each board is compared with everyone else’s, matchpoint style.</p>
+        <h2>${dGame === 'plusdaily' ? '➕' : '📅'} ${dailyName()}</h2>
+        ${dGame === 'plusdaily'
+          ? `<p><b>4 boards</b> — the <b>same 4 deals</b> for every player today. Points are face up, but you must <b>bid</b>: the side that can open has the auction (you and North, or East-West). Bid by the natural rules, play the contract — or <b>defend</b> when East-West have the auction. Your score is compared with everyone else’s, matchpoint style. Scores are always counted for North-South.</p>`
+          : `<p><b>4 boards</b> — the <b>same 4 deals</b> for every player today. You are always the declarer, and the robots defend. Your score on each board is compared with everyone else’s, matchpoint style.</p>`}
         <p><b>The results are a surprise:</b> no scores or rankings are shown until you finish all 4 boards.</p>
         <div class="callout c-green">🌙 ${stat ? `<b>${dailyDate(stat.day)}.</b> New boards <b>${dailyIn(stat.resetsAt)}</b> — at midnight Eastern.` : 'New boards every night at midnight Eastern.'} Come back every day!</div>
         <div class="q-kicker">👥 Who has played today</div>${who}
@@ -8021,7 +8227,7 @@ BQ_LESSONS.basics = {
     document.getElementById('dl-change').onclick = () => dailyHome(note, true);
     try {
       await flushPending();
-      const d = await api('/api/player/' + encodeURIComponent(saved) + '?game=daily');
+      const d = await api('/api/player/' + encodeURIComponent(saved) + '?game=' + dGame);
       const el = document.getElementById('dl-status'); if (!el) return;
       if (d.complete) {
         el.innerHTML = `<div class="callout c-green">🎉 You finished today’s ${DAILY_TOTAL} boards! Come back after midnight for new ones.</div>${dailyButtons('home')}`;
@@ -8037,22 +8243,30 @@ BQ_LESSONS.basics = {
   }
   async function dailyNext() {
     const user = dailyUser(); if (!user) return dailyHome();
-    Q.render(`<div class="wrap">${dailyHead('Daily 4-Board Challenge')}<div class="panel"><p class="big">🃏 Dealing your next board…</p></div></div>`); wireDaily(dailyHome);
+    Q.render(`<div class="wrap">${dailyHead(dailyName())}<div class="panel"><p class="big">🃏 Dealing your next board…</p></div></div>`); wireDaily(dailyHome);
     try {
       await flushPending();
-      const d = await api('/api/next', { user, game: 'daily' });
+      const d = await api('/api/next', { user, game: dGame });
       if (d.done) return dailyHome();
       const hands = {}; P.SEATS.forEach((s) => (hands[s] = P.sortHand(d.board.hands[s])));
+      if (dGame === 'plusdaily') {
+        const dealer = d.board.dealer || 'N', setup = X.plusSetup(hands, dealer);
+        if (setup.redeal) throw new Error('This board can not be bid. Please tell your teacher (Plus daily board ' + d.board.number + ').');
+        S.pDealer = dealer;
+        G = { plus: true, hands, setup, side: setup.side, m: { hcp: setup.hcp, side: setup.side }, auction: [], contract: null, st: null, hint: null, tip: '', why: null, dup: { game: 'plusdaily', id: d.board.id, number: d.board.number, user, total: d.total || DAILY_TOTAL } };
+        return showPlusAnnounce();
+      }
       const m = P.miniSetup(hands, 'S');
       if (m.redeal || m.side !== 'NS') throw new Error('This board is not set up for MiniBridge. Please tell your teacher (daily board ' + d.board.number + ').');
-      G = { hands, m, side: 'NS', contract: null, st: null, hint: null, dup: { game: 'daily', id: d.board.id, number: d.board.number, user, total: d.total || DAILY_TOTAL } };
+      G = { hands, m, side: 'NS', contract: null, st: null, hint: null, dup: { game: dGame, id: d.board.id, number: d.board.number, user, total: d.total || DAILY_TOTAL } };
       showAnnounce();
     } catch (e) { dailyHome(dupError(e)); }
   }
   async function dailyFinish() {
-    const st = G.st, c = G.contract, dup = G.dup, tricks = st.tricks.NS;
+    const st = G.st, c = G.contract, dup = G.dup, plusG = dup.game === 'plusdaily', tricks = plusG ? st.tricks[G.side] : st.tricks.NS;
     G.done = true;
     const payload = { user: dup.user, boardId: dup.id, contract: c.level + c.strain, tricks };
+    if (plusG) { payload.declarer = G.m.declarer; payload.auction = G.auction.map((x) => ({ seat: x.seat, b: x.b })); }
     Q.render(`<div class="wrap">${dailyHead('Board ' + dup.number + ' of ' + dup.total)}<div class="panel results"><p class="big">📨 Saving your board…</p></div></div>`); wireDaily(dailyHome);
     try {
       const r = await api('/api/result', payload);
@@ -8076,11 +8290,11 @@ BQ_LESSONS.basics = {
     Q.render(`<div class="wrap">${dailyHead('My results')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
     try {
       await flushPending();
-      const d = await api('/api/player/' + encodeURIComponent(user) + '?game=daily');
+      const d = await api('/api/player/' + encodeURIComponent(user) + '?game=' + dGame);
       if (!d.complete) return dailyHome();
       let rank = '';
       try {
-        const lb = await api('/api/leaderboard?game=daily&user=' + encodeURIComponent(user)), i = lb.players.findIndex((x) => x.user.toLowerCase() === user.toLowerCase());
+        const lb = await api('/api/leaderboard?game=' + dGame + '&user=' + encodeURIComponent(user)), i = lb.players.findIndex((x) => x.user.toLowerCase() === user.toLowerCase());
         if (i >= 0 && lb.players.length > 1) rank = ` · <b>${ordinal(i + 1)}</b> of ${lb.players.length} finishers today`;
       } catch (e) { /* the rank is a nice extra only */ }
       const s = d.summary;
@@ -8096,7 +8310,7 @@ BQ_LESSONS.basics = {
       </div></div>`);
       wireDaily(dailyHome);
       document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
-        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(user)}&game=daily`), { back: () => dailyMine(), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?user=${encodeURIComponent(user)}&game=${dGame}`), { back: () => dailyMine(), daily: true }); } catch (e) { dailyHome(dupError(e)); }
       }));
     } catch (e) { dailyHome(dupError(e)); }
   }
@@ -8105,7 +8319,7 @@ BQ_LESSONS.basics = {
     const user = dailyUser();
     Q.render(`<div class="wrap">${dailyHead('Standings')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
     try {
-      const d = await api('/api/leaderboard?game=daily' + (season ? '&season=' + season : '') + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
+      const d = await api('/api/leaderboard?game=' + dGame + (season ? '&season=' + season : '') + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
       const fin = !!d.closed, nm = (x) => (Number.isInteger(x) ? x : (Math.round(x * 10) / 10));
       Q.render(`<div class="wrap">${dailyHead(fin ? 'Final standings' : 'Standings')}<div class="panel">
         <h2>${fin ? '🏆 Final standings' : '🏅 Today’s standings so far'}</h2>
@@ -8121,32 +8335,30 @@ BQ_LESSONS.basics = {
       </div></div>`);
       wireDaily(dailyHome);
       document.querySelectorAll('#dl-boards button').forEach((bt) => (bt.onclick = async () => {
-        try { showBoard(await api(`/api/board/${bt.dataset.id}?game=daily` + (user ? '&user=' + encodeURIComponent(user) : '')), { back: () => dailyLeaders(season), daily: true }); } catch (e) { dailyHome(dupError(e)); }
+        try { showBoard(await api(`/api/board/${bt.dataset.id}?game=${dGame}` + (user ? '&user=' + encodeURIComponent(user) : '')), { back: () => dailyLeaders(season), daily: true }); } catch (e) { dailyHome(dupError(e)); }
       }));
     } catch (e) { dailyHome(dupError(e)); }
   }
 
   /* ---------- Daily leaderboards over time + charts ---------- */
-  const DL_RANGES = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
-  const dailyRangeGet = () => { const r = ls.get('bq.dailyRange', null); return r && typeof r.range === 'string' ? r : { range: 'week', n: 3 }; };
-  const dailyRangeQuery = (r) => `range=${r.range}${r.range === 'months' ? '&n=' + r.n : ''}`;
-  const dailyRangeName = (r) => (r.range === 'months' ? `the last ${r.n} month${r.n === 1 ? '' : 's'}` : ({ today: 'today', week: 'this week', month: 'this month', all: 'all time' })[r.range]);
+  const DL_RANGES = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
+  const dailyRangeGet = () => ({ range: 'today', n: 3 });           // leaderboards always open on Today
+  const dailyRangeQuery = (r) => `range=${r.range}${r.range === 'months' || r.range === 'day' ? '&n=' + r.n : ''}`;
+  const dailyRangeName = (r) => (r.range === 'months' ? `the last ${r.n} month${r.n === 1 ? '' : 's'}` : r.range === 'day' ? dailyDate(r.n) : ({ today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month', all: 'all time' })[r.range]);
+  const oneDay = (r) => r.range === 'today' || r.range === 'yesterday' || r.range === 'day';
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dayLabel = (id, year) => MON[Math.floor(id / 100) % 100 - 1] + ' ' + (id % 100) + (year ? ' ’' + String(Math.floor(id / 10000)).slice(2) : '');
   const dayTime = (id) => Date.UTC(Math.floor(id / 10000), Math.floor(id / 100) % 100 - 1, id % 100);
   async function dailyBoard(rng) {
     curView = () => dailyBoard(rng);
     const r = rng || dailyRangeGet(), user = dailyUser();
-    ls.set('bq.dailyRange', r);
     Q.render(`<div class="wrap">${dailyHead('Leaderboards')}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(dailyHome);
     try {
-      const d = await api('/api/daily/leaders?' + dailyRangeQuery(r) + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
-      const chips = DL_RANGES.map(([k, label]) => `<button class="btn small ${r.range === k ? '' : 'ghost'}" data-r="${k}">${label}</button>`).join('')
-        + `<select id="dl-months" class="btn small ${r.range === 'months' ? '' : 'ghost'}" style="padding:6px 8px" aria-label="Last months">${r.range === 'months' ? '' : '<option value="" selected disabled>Last … months</option>'}${[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((n) => `<option value="${n}" ${r.range === 'months' && r.n === n ? 'selected' : ''}>Last ${n} month${n === 1 ? '' : 's'}</option>`).join('')}</select>`;
+      const d = await api('/api/daily/leaders?game=' + dGame + '&' + dailyRangeQuery(r) + (user ? '&user=' + encodeURIComponent(user) : '')), me = (user || '').toLowerCase();
       Q.render(`<div class="wrap">${dailyHead('Leaderboards')}<div class="panel">
         <h2>🏅 Daily Challenge leaderboard</h2>
-        <div class="row" id="dl-chips" style="gap:6px;margin:6px 0">${chips}</div>
-        <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || r.range === 'today' ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. Each player’s <b>Avg %</b> is the average of their daily results, and a day’s result is their average matchpoint percentage on that day’s 4 boards. Only days when you finished all 4 boards count. Tap a name to see their chart.${d.includesToday ? '' : ' <b>Today’s boards stay hidden until you finish them.</b>'}</p>
+        <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
+        <p class="muted" style="margin:4px 0">Showing <b>${dailyRangeName(r)}</b>${r.range === 'all' || oneDay(r) ? '' : ` (${dayLabel(d.from, true)} – ${dayLabel(d.to, true)})`}. Each player’s <b>Avg %</b> is the average of their daily results, and a day’s result is their average matchpoint percentage on that day’s 4 boards. Only days when you finished all 4 boards count. Tap a name to see their chart.${d.includesToday ? '' : ' <b>Today’s boards stay hidden until you finish them.</b>'}</p>
         ${d.players.length ? `<div class="scroll-grid"><table class="scores"><tr><th>#</th><th style="text-align:left">Player</th><th>Avg %</th><th>Days</th><th>Best day</th></tr>
           ${d.players.map((p, i) => `<tr class="${p.user.toLowerCase() === me ? 'me' : ''}"><td>${i + 1}</td><td class="nm"><button class="linkish" data-u="${esc(p.user)}">${esc(p.user)}${p.bot ? ' 🤖' : ''}${p.user.toLowerCase() === me ? ' (you)' : ''}</button></td><td><b>${p.avgPct}%</b></td><td>${p.days}</td><td>${p.bestPct}% <span class="muted">${dayLabel(p.bestDay)}</span></td></tr>`).join('')}</table></div>`
           : '<p>No results to show for this time period yet.</p>'}
@@ -8155,10 +8367,17 @@ BQ_LESSONS.basics = {
       </div></div>`);
       wireDaily(dailyHome);
       document.getElementById('dl-today-boards').onclick = () => dailyLeaders();
-      document.querySelectorAll('#dl-chips [data-r]').forEach((b) => (b.onclick = () => dailyBoard({ range: b.dataset.r, n: r.n || 3 })));
-      document.getElementById('dl-months').onchange = (e) => dailyBoard({ range: 'months', n: +e.target.value });
+      wireRangeBar(r, dailyBoard);
       document.querySelectorAll('button.linkish[data-u]').forEach((b) => (b.onclick = () => dailyPlayer(b.dataset.u, r)));
-    } catch (e) { dailyHome(dupError(e)); }
+    } catch (e) {
+      if (e.status !== 403) return dailyHome(dupError(e));
+      // today's standings stay hidden until you have finished today's boards: keep the date bar so Yesterday is one tap away
+      Q.render(`<div class="wrap">${dailyHead('Leaderboards')}<div class="panel"><h2>🏅 Daily Challenge leaderboard</h2>
+        <div class="row" id="rg-bar" style="gap:6px;margin:6px 0">${rangeBarHTML(r)}</div>
+        <div class="callout">🙈 ${esc(e.message)} <b>Yesterday</b> and earlier days are open to everyone.</div>
+        <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dl-home">📅 Daily home</button></div></div></div>`);
+      wireDaily(dailyHome); wireRangeBar(r, dailyBoard);
+    }
   }
   // an inline-SVG line chart: one line per player plus the dashed field average.  Colors are the data-viz palette's first two slots.
   function dailyChartSVG(series, field) {
@@ -8185,7 +8404,7 @@ BQ_LESSONS.basics = {
     const me = dailyUser(); curView = () => dailyDay(name, day, rng);
     Q.render(`<div class="wrap">${dailyHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(() => dailyPlayer(name, rng));
     try {
-      const d = await api('/api/player/' + encodeURIComponent(name) + '?game=daily&season=' + day + (me ? '&viewer=' + encodeURIComponent(me) : ''));
+      const d = await api('/api/player/' + encodeURIComponent(name) + '?game=' + dGame + '&season=' + day + (me ? '&viewer=' + encodeURIComponent(me) : ''));
       const s = d.summary;
       Q.render(`<div class="wrap">${dailyHead(esc(d.user))}<div class="panel">
         <h2>📅 ${esc(d.user)} — ${dailyDate(day)}</h2>
@@ -8198,16 +8417,16 @@ BQ_LESSONS.basics = {
       </div></div>`);
       wireDaily(() => dailyPlayer(name, rng)); document.getElementById('dl-back-hist').onclick = () => dailyPlayer(name, rng);
       document.querySelectorAll('.dup-pick tr[data-id]').forEach((tr) => (tr.onclick = async () => {
-        try { showBoard(await api(`/api/board/${tr.dataset.id}?game=daily` + (me ? '&user=' + encodeURIComponent(me) : '')), { back: () => dailyDay(name, day, rng), daily: true }); } catch (e) { toast(esc(e.message)); }
+        try { showBoard(await api(`/api/board/${tr.dataset.id}?game=${dGame}` + (me ? '&user=' + encodeURIComponent(me) : '')), { back: () => dailyDay(name, day, rng), daily: true }); } catch (e) { toast(esc(e.message)); }
       }));
     } catch (e) { dailyHome(dupError(e)); }
   }
   async function dailyPlayer(name, rng) {
     curView = () => dailyPlayer(name, rng);
-    const r = rng || dailyRangeGet(), me = dailyUser(), same = !me || me.toLowerCase() === name.toLowerCase();
+    const r0 = rng || dailyRangeGet(), r = oneDay(r0) ? { range: 'all', n: 3 } : r0, me = dailyUser(), same = !me || me.toLowerCase() === name.toLowerCase();     // a player's history is never just one day
     Q.render(`<div class="wrap">${dailyHead(esc(name))}<div class="panel"><p class="big">Loading…</p></div></div>`); wireDaily(() => dailyBoard(r));
     try {
-      const d = await api('/api/daily/history?users=' + encodeURIComponent(same ? name : name + ',' + me) + '&' + dailyRangeQuery(r) + (me ? '&viewer=' + encodeURIComponent(me) : ''));
+      const d = await api('/api/daily/history?game=' + dGame + '&users=' + encodeURIComponent(same ? name : name + ',' + me) + '&' + dailyRangeQuery(r) + (me ? '&viewer=' + encodeURIComponent(me) : ''));
       const a = d.series[0] || { user: name, points: [] }, b = same ? null : d.series[1];
       const ser = [Object.assign({ color: '#257de0' }, a)].concat(b ? [Object.assign({ color: '#f47230' }, b)] : []);
       const multiYear = Math.floor(d.from / 10000) !== Math.floor(d.to / 10000);
@@ -8218,14 +8437,15 @@ BQ_LESSONS.basics = {
       Q.render(`<div class="wrap">${dailyHead(esc(a.user))}<div class="panel">
         <h2>📈 ${esc(a.user)}</h2>
         <p class="muted" style="margin:2px 0">${dailyRangeName(r)[0].toUpperCase() + dailyRangeName(r).slice(1)} · ${a.points.length} day${a.points.length === 1 ? '' : 's'} played${avg !== null ? ` · average <b>${avg}%</b>` : ''}</p>
-        ${legend}${dailyChartSVG(ser, d.field)}
-        ${rows.length ? `<p class="muted" style="margin:10px 0 2px">Tap a day to see its four boards.</p><div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Day</th><th>${esc(a.user)}</th>${b ? '<th>You</th>' : ''}<th>Everyone</th></tr>
-          ${rows.map(([day, e]) => `<tr data-day="${day}"><td class="nm">${dayLabel(day, multiYear)}</td><td>${e.a ? `<b>${e.a.pct}%</b> <span class="muted">${ordinal(e.a.rank)} of ${e.a.players}</span>` : '—'}</td>${b ? `<td>${e.b ? `<b>${e.b.pct}%</b> <span class="muted">${ordinal(e.b.rank)}</span>` : '—'}</td>` : ''}<td>${(d.field.find((f) => f.day === day) || {}).pct ?? '—'}%</td></tr>`).join('')}</table></div>` : ''}
+        ${legend}${dailyChartSVG(ser, [])}
+        ${rows.length ? `<p class="muted" style="margin:10px 0 2px">Tap a day to see its four boards.</p><div class="scroll-grid"><table class="scores dup-pick"><tr><th style="text-align:left">Day</th><th>${esc(a.user)}</th>${b ? '<th>You</th>' : ''}<th>That day</th></tr>
+          ${rows.map(([day, e]) => `<tr data-day="${day}"><td class="nm">${dayLabel(day, multiYear)}</td><td>${e.a ? `<b>${e.a.pct}%</b> <span class="muted">${ordinal(e.a.rank)} of ${e.a.players}</span>` : '—'}</td>${b ? `<td>${e.b ? `<b>${e.b.pct}%</b> <span class="muted">${ordinal(e.b.rank)}</span>` : '—'}</td>` : ''}<td><button class="linkish" data-results="${day}">Standings ›</button></td></tr>`).join('')}</table></div>` : ''}
         ${botBar()}
         <div class="row dup-btns" style="margin-top:12px"><button class="btn green" id="dl-back-board">🏅 Leaderboard</button><button class="btn ghost" id="dl-home">📅 Daily home</button></div>
       </div></div>`);
       wireDaily(() => dailyBoard(r)); document.getElementById('dl-back-board').onclick = () => dailyBoard(r);
       document.querySelectorAll('tr[data-day]').forEach((tr) => (tr.onclick = () => dailyDay(a.user, +tr.dataset.day, r)));
+      document.querySelectorAll('button[data-results]').forEach((bt) => (bt.onclick = (ev) => { ev.stopPropagation(); dailyLeaders(+bt.dataset.results); }));
     } catch (e) { dailyHome(dupError(e)); }
   }
 
@@ -8263,13 +8483,13 @@ BQ_LESSONS.basics = {
         <div class="callout">📏 <b>How high?</b> ${fmt(X.GUIDE)}</div>
         <div class="hand-box"><div class="hand-label">Your hand (South) · ${m.hcp.S} HCP</div>${handRow('S')}</div>
         <div class="next-row" style="justify-content:space-between">
-          <div class="row"><label class="muted"><input type="checkbox" id="pl-declare" ${S.pmode === 'declare' ? 'checked' : ''}> Give my side the auction (I always bid)</label></div>
+          <div class="row">${G.dup ? '<span class="muted">🚫🦉 No hints in the challenge — you are on your own!</span>' : `<label class="muted"><input type="checkbox" id="pl-declare" ${S.pmode === 'declare' ? 'checked' : ''}> Give my side the auction (I always bid)</label>`}</div>
           <button class="btn green" id="pl-go">${weBid ? 'Start the bidding ▶' : 'Watch the bidding ▶'}</button>
         </div>
       </div></div>`);
     wireQuit();
     const dc = document.getElementById('pl-declare');
-    dc.onchange = (e) => { S.pmode = e.target.checked ? 'declare' : 'mix'; };
+    if (dc) dc.onchange = (e) => { S.pmode = e.target.checked ? 'declare' : 'mix'; };
     document.getElementById('pl-go').onclick = () => showPlusAuction();
   }
 
@@ -8298,7 +8518,7 @@ BQ_LESSONS.basics = {
           ${G.tip ? `<div class="callout blue">🦉 ${fmt(G.tip)}</div>` : ''}
           <div id="pl-msg">${msgHTML || ''}</div>
           ${kidTurn ? `<p style="margin:6px 0"><b>${au.length ? 'Your bid:' : 'You open the bidding. What is your bid?'}</b></p><div id="pl-box">${Q.bidboxHTML(7, above, false, true)}</div>
-            <div id="pl-advice" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn small" id="pl-owl">🦉 Owl’s advice</button></div>`
+            <div id="pl-advice" style="margin-top:8px"></div>${G.dup ? '' : '<div class="row" style="margin-top:8px"><button class="btn small" id="pl-owl">🦉 Owl’s advice</button></div>'}`
             : done ? `<div class="callout c-green">🏁 <b>The auction is over!</b> Contract: <b>${contractText({ level: k.level, strain: k.strain })}</b> by <b>${SEATNAME[k.declarer]}</b>
                 <br><span style="font-size:.95rem">${SEATNAME[k.declarer]} was the first to bid ${k.strain === 'N' ? 'notrump' : SUITNAME[k.strain]}, so ${SEATNAME[k.declarer]} is declarer and ${SEATNAME[k.dummy]} is dummy.</span><br>
                 ${weBid ? 'You will play <b>both</b> hands: yours and North’s.' : 'You and North are the <b>defenders</b>.'}</div>
@@ -8312,11 +8532,11 @@ BQ_LESSONS.basics = {
       document.querySelectorAll('#pl-box button[data-b]').forEach((b) => (b.onclick = () => {
         const bid = b.dataset.b, chk = X.plusLegal(au, bid);
         if (!chk.ok) { document.getElementById('pl-msg').innerHTML = `<div class="callout c-red">${esc(chk.msg)}</div>`; return; }
-        if (!au.length) { const t = X.openTip(G.hands.S, bid); G.tip = t || ''; }
+        if (!au.length && !G.dup) { const t = X.openTip(G.hands.S, bid); G.tip = t || ''; }
         G.why = null;
         plusCommit('S', bid);
       }));
-      document.getElementById('pl-owl').onclick = () => {
+      if (document.getElementById('pl-owl')) document.getElementById('pl-owl').onclick = () => {
         const r = X.plusCall(G.hands.S, au, 'S', m.hcp.N);
         document.getElementById('pl-advice').innerHTML = `<div class="callout blue">🦉 I would ${r.bid === 'P' ? '<b>Pass</b>' : `bid <b>${bidHTML(r.bid)}</b>`}. ${fmt(r.why)}</div>`;
       };
@@ -8355,7 +8575,7 @@ BQ_LESSONS.basics = {
       <div class="callout ${same ? 'c-green' : 'blue'}">🦉 ${same ? `Great bidding! ${contractText(c)} is just what I would choose.` : `I would have chosen <b>${bidHTML(par.level + par.strain)}</b> for these two hands. ${fmt(par.why)}`}</div>`;
   }
 
-  window.BQ_MINI = { start, plus: startPlus, duplicate: dupHome, daily: dailyHome, hasDuplicate: !!SERVER };
+  window.BQ_MINI = { start, plus: startPlus, duplicate: dupHome, daily: () => { dGame = 'daily'; dailyHome(); }, plusdaily: () => { dGame = 'plusdaily'; dailyHome(); }, hasDuplicate: !!SERVER };
 })();
 
 </script>

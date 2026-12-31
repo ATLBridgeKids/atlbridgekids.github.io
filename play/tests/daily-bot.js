@@ -3,7 +3,7 @@
    dummy, picks a contract, then plays all 13 tricks with the app's own card-play engine (the same smart defenders a child faces),
    and sends the contract and number of tricks to the server.
 
-     node tests/daily-bot.js <Username> [--style=normal|careful|aggressive] [--server=https://...]
+     node tests/daily-bot.js <Username> [--style=normal|careful|aggressive] [--game=daily|plusdaily] [--server=https://...]
 
    Only RoboRita is scheduled (every few hours by .github/workflows/daily-robots.yml).  The other styles below are kept for experiments
    with robot-study.js - to run one for real, give it a name that starts with Robo AND add that name to the server's robot list (BOTS setting).
@@ -76,7 +76,23 @@ function playBoard(P, hands, style) {
   return { contract, tricks: st.tricks.NS };
 }
 
-module.exports = { STYLES, chooseContract, playBoard };
+/* ---------- MiniBridge Plus Daily: a real auction first ----------
+   The bidding side's two hands bid with the app's own natural bidding (PlusBid.plusCall), knowing the announced HCP of partner - exactly what
+   a child's computer partner does.  Then the contract is played with the same engine.  The result is scored from North-South's side, so the
+   robot sends the declaring SIDE's tricks plus who declared. */
+function playPlusBoard(E, hands, dealer) {
+  const { Play: P, PlusBid: X } = E;
+  const setup = X.plusSetup(hands, dealer);
+  if (setup.redeal) throw new Error('board can not be bid');
+  const auction = X.plusAuction(hands, setup, null);
+  const k = X.plusContract(auction);
+  const contract = { level: k.level, strain: k.strain };
+  const st = P.newPlay(hands, contract, k.declarer, { smart: true, mini: true });
+  for (let guard = 0; st.history.length < 13 && guard < 80; guard++) { const seat = P.turnOf(st); P.playCard(st, seat, P.botPlay(st, seat)); }
+  return { contract, tricks: st.tricks[k.side], declarer: k.declarer, auction: auction.map((x) => ({ seat: x.seat, b: x.b })) };
+}
+
+module.exports = { STYLES, chooseContract, playBoard, playPlusBoard };
 
 /* ---------- talking to the server (only when run directly) ---------- */
 if (require.main === module) {
@@ -84,8 +100,10 @@ if (require.main === module) {
   const args = process.argv.slice(2), opt = (n, d) => { const a = args.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
   const user = args.find((a) => !a.startsWith('--')), SERVER = opt('server', process.env.BQ_SERVER || 'https://bridgequest-server-production.up.railway.app').replace(/\/+$/, '');
   const style = STYLES[opt('style', 'normal')];
-  if (!/^[A-Za-z0-9]{1,20}$/.test(user || '') || !style) { console.error('Usage: node tests/daily-bot.js <Username> [--style=normal|careful|aggressive] [--server=url]'); process.exit(1); }
-  const P = loadEngine(path.join(__dirname, '..', 'index.html'));
+  if (!/^[A-Za-z0-9]{1,20}$/.test(user || '') || !style) { console.error('Usage: node tests/daily-bot.js <Username> [--style=normal|careful|aggressive] [--game=daily|plusdaily] [--server=url]'); process.exit(1); }
+  const game = opt('game', 'daily');
+  if (!['daily', 'plusdaily'].includes(game)) { console.error('--game must be daily or plusdaily'); process.exit(1); }
+  const E = require('./engine-load').loadAll(path.join(__dirname, '..', 'index.html')), P = E.Play;
   // node's own fetch is blocked on some networks, so curl does the talking
   const api = (p, body) => {
     const a = ['-sS', '-m', '30', '-H', 'Content-Type: application/json'].concat(body ? ['-X', 'POST', '--data-binary', '@-'] : []).concat([SERVER + p]);
@@ -94,9 +112,15 @@ if (require.main === module) {
   };
   try {
     for (;;) {
-      const d = api('/api/next', { user, game: 'daily' });
-      if (d.done) { console.log(`${user} has finished all ${d.total} boards today.`); break; }
+      const d = api('/api/next', { user, game });
+      if (d.done) { console.log(`${user} has finished all ${d.total} ${game} boards today.`); break; }
       const hands = {}; P.SEATS.forEach((s) => (hands[s] = P.sortHand(d.board.hands[s])));
+      if (game === 'plusdaily') {
+        const r = playPlusBoard(E, hands, d.board.dealer), c = r.contract.level + r.contract.strain;
+        const res = api('/api/result', { user, boardId: d.board.id, contract: c, tricks: r.tricks, declarer: r.declarer, auction: r.auction });
+        console.log(`${user} plus board ${d.board.number}: ${r.auction.map((x) => x.b).join(' ')} -> ${c} by ${r.declarer}, ${r.tricks} tricks (needed ${r.contract.level + 6}) -> saved=${res.saved}`);
+        continue;
+      }
       const r = playBoard(P, hands, style), c = r.contract.level + r.contract.strain;
       const res = api('/api/result', { user, boardId: d.board.id, contract: c, tricks: r.tricks });
       console.log(`${user} (${style.name}) board ${d.board.number}: ${c}, ${r.tricks} tricks (needed ${r.contract.level + 6}) -> saved=${res.saved}`);

@@ -41,7 +41,7 @@ def pbn(cards):                     # ['SA','SK','HT',...] -> 'AK.T..' (spades.h
 
 def solve(hands):
     table = calc_dd_table(Deal('N:' + ' '.join(pbn(hands[s]) for s in 'NESW')))
-    return {seat: {k: int(table[d, p]) for k, d in STRAINS} for seat, p in (('N', Player.north), ('S', Player.south))}
+    return {seat: {k: int(table[d, p]) for k, d in STRAINS} for seat, p in (('N', Player.north), ('E', Player.east), ('S', Player.south), ('W', Player.west))}
 
 
 missing = call('/api/admin/par/missing?limit=500')['boards']

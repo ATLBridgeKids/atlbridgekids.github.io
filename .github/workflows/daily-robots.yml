@@ -21,6 +21,8 @@ jobs:
           python-version: '3.12'
       - name: RoboRita (plays what the app's contract helper suggests)
         run: node play/tests/daily-bot.js RoboRita --style=normal
+      - name: RoboRita plays the MiniBridge Plus Daily (bids a real auction first)
+        run: node play/tests/daily-bot.js RoboRita --game=plusdaily
       - name: Work out par for boards that have none
         env:
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
