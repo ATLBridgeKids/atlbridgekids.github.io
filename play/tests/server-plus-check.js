@@ -18,6 +18,11 @@ for (let k = 0; k < N; k++) {
   const a = L.plusSetup(mine, dealer), b = X.plusSetup(hands, dealer);
   if (!!a.redeal !== !!b.redeal || (!a.redeal && (a.side !== b.side || a.opener !== b.opener || a.responder !== b.responder))) { if (++bad < 10) console.log('setup differs', dealer, JSON.stringify(a), JSON.stringify(b)); }
   if (a.redeal) redeals++;
+  // the contract helper used for defense days (the computer is declarer)
+  for (const [x, y] of [['S', 'N'], ['N', 'S'], ['E', 'W'], ['W', 'E']]) {
+    const c1 = L.suggestContract(mine[x], mine[y]), c2 = P.suggestContract(hands[x], hands[y]);
+    if (c1.level !== c2.level || c1.strain !== c2.strain) { if (++bad < 10) console.log('contract differs', x, y, c1, c2.level + c2.strain); }
+  }
 }
 console.log(`${N} deals compared, ${redeals} redeals, ${bad} differences`);
 process.exit(bad ? 1 : 0);
